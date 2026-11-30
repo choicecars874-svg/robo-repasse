@@ -24,7 +24,8 @@ const PADRAO = {
   modo: 'auto',
   numeroAprovador: '', // opcional: também manda a prévia no WhatsApp desse número
 
-  margem: { tipo: 'fixo', valor: 3000, arredondarPara: 0 },
+  // comissao: o que quem posta o carro no grupo de repasse cobra; entra no custo antes da margem da loja
+  margem: { tipo: 'fixo', valor: 3000, arredondarPara: 0, comissao: 6000 },
 
   // O que o comprador procura. Lista vazia = aceita qualquer carro.
   buscas: [

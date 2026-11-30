@@ -7,7 +7,9 @@ function formatarReais(v) {
 
 function aplicarMargem(preco, margem) {
   if (preco == null) return null;
-  let novo = margem.tipo === 'percentual' ? preco * (1 + margem.valor / 100) : preco + margem.valor;
+  // custo real = preço do repasse + comissão de quem postou no grupo; a margem da loja vem por cima
+  const custo = preco + (Number(margem.comissao) || 0);
+  let novo = margem.tipo === 'percentual' ? custo * (1 + margem.valor / 100) : custo + margem.valor;
   const passo = margem.arredondarPara || 0;
   if (passo > 0) novo = Math.ceil(novo / passo) * passo;
   return Math.round(novo);

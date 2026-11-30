@@ -645,7 +645,7 @@
       <div><label>Desconto máximo (%) — acima é suspeito</label><input type="number" data-c="fipe.descontoMaximo"></div>
       <div><label>Consultar FIPE na internet quando o anúncio não traz</label><select data-c="fipe.consultarOnline" data-t="bool"><option value="true">Sim</option><option value="false">Não</option></select></div>
     </div>
-    <p class="sub">O desconto é calculado sobre o preço de venda, já com a margem. Ex.: FIPE 100 mil, repasse 82 mil + 3 mil = 85 mil → 15% abaixo. No modo automático, carro sem FIPE encontrada é ignorado.</p>
+    <p class="sub">O desconto é calculado sobre o preço de venda, já com a margem. Preço de venda = repasse + comissão de quem posta no grupo + margem da loja. Ex.: FIPE 120 mil, repasse 93 mil + 6 mil de comissão + 3 mil de margem = 102 mil → 15% abaixo. No modo automático, carro sem FIPE encontrada é ignorado.</p>
   </div>
   <div class="card">
     <h2>Palavras que descartam o anúncio</h2>
@@ -670,6 +670,7 @@
     <h2>Margem e postagem</h2>
     <div class="linha">
       <div><label>Tipo de margem</label><select data-c="margem.tipo"><option value="fixo">Valor fixo (R$)</option><option value="percentual">Percentual (%)</option></select></div>
+      <div><label>Comissão de quem posta no grupo (R$)</label><input type="number" data-c="margem.comissao"></div>
       <div><label>Valor da margem</label><input type="number" data-c="margem.valor"></div>
       <div><label>Arredondar para (R$, 0 = não)</label><input type="number" data-c="margem.arredondarPara"></div>
     </div>
