@@ -136,6 +136,8 @@ function iniciarPainel() {
       if (req.path.startsWith('/api')) return res.status(401).json({ erro: 'não autenticado' });
       return res.redirect('/login');
     }
+    // uso do painel: quem entrou e quando (o administrador principal não conta)
+    if (!req.usuario.principal && req.path.startsWith('/api')) comercial.registrarAcesso(req.usuario.nome, req.method === 'POST');
     // SDR só enxerga o comercial (fila, agenda, leads) e o próprio estado do painel
     if (req.usuario.papel !== 'admin' && req.path.startsWith('/api') && !/^\/api\/(eu|estado|sdr|agenda|leads|time|estoque|comercial|leadsok\/estado)(\/|$)/.test(req.path)) {
       return res.status(403).json({ erro: 'Sem permissão para esta área' });
@@ -154,6 +156,15 @@ function iniciarPainel() {
   };
   const daCarteira = (u, vendedor) => semAcento(vendedor) === semAcento(carteiraDe(u));
   app.get('/api/eu', (req, res) => res.json({ ...req.usuario, carteira: carteiraDe(req.usuario), ...(req.usuario.principal ? { onboardingEm: (config.get().onboardingAdminEm) || null } : {}) }));
+  // Uso do painel (só administrador): quem está usando, desde quando e o que registrou
+  app.get('/api/uso', (req, res) => {
+    if (req.usuario.papel !== 'admin') return res.status(403).json({ erro: 'Só o administrador' });
+    const sw = require('./sdrWhats');
+    const conexoes = Object.fromEntries((sw.status('sdr', { todos: true }).conexoes || []).map((x) => [x.chave, x.status]));
+    const pessoas = lerUsuarios().map((u) => ({ nome: u.nome, papel: u.papel || 'sdr', carteira: carteiraDe(u), criadoEm: u.criadoEm || null, tourEm: u.onboardingEm || null, trocouSenha: !!u.senhaTrocadaEm,
+      whats: conexoes[(u.papel || 'sdr') === 'sdr' ? 'sdr' : 'u-' + semAcento(u.nome).replace(/[^a-z0-9]+/g, '-')] || 'desligado' }));
+    res.set('Cache-Control', 'no-store').json(comercial.usoDoPainel(pessoas));
+  });
   // Onboarding: marca que a pessoa já viu o tour de boas-vindas (aparece só no primeiro acesso)
   app.post('/api/eu/onboarding', (req, res) => {
     if (req.usuario.principal) {

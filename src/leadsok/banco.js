@@ -43,7 +43,8 @@ function abrir() {
     for (const sql of ['ALTER TABLE lk_agenda ADD COLUMN primeira_vez INTEGER', 'ALTER TABLE lk_leads ADD COLUMN vendido_em INTEGER', 'ALTER TABLE lk_contatos ADD COLUMN por TEXT', 'ALTER TABLE lk_contatos ADD COLUMN nota TEXT', 'ALTER TABLE lk_contatos ADD COLUMN interesse TEXT', 'ALTER TABLE lk_contatos ADD COLUMN proximo_em INTEGER', 'ALTER TABLE lk_contatos ADD COLUMN no_leadsok TEXT', 'ALTER TABLE lk_visitas ADD COLUMN comprou INTEGER', 'ALTER TABLE lk_leads ADD COLUMN carro TEXT',
       'ALTER TABLE lk_agenda ADD COLUMN nome TEXT', 'ALTER TABLE lk_agenda ADD COLUMN telefone TEXT', 'ALTER TABLE lk_agenda ADD COLUMN carro TEXT', 'ALTER TABLE lk_agenda ADD COLUMN obs TEXT',
       'ALTER TABLE lk_agenda ADD COLUMN confirmado INTEGER', 'ALTER TABLE lk_agenda ADD COLUMN vendedor TEXT', 'ALTER TABLE lk_agenda ADD COLUMN motivo TEXT', 'ALTER TABLE lk_contatos ADD COLUMN qualif TEXT', 'ALTER TABLE lk_contatos ADD COLUMN modalidade TEXT', 'ALTER TABLE lk_leads ADD COLUMN canal_provavel TEXT', 'ALTER TABLE lk_leads ADD COLUMN canal_pista TEXT',
-      'CREATE TABLE IF NOT EXISTS lk_confirmacoes (lead_id TEXT, data_agendada TEXT, tipo TEXT, por TEXT, em INTEGER, PRIMARY KEY (lead_id, data_agendada, tipo))']) {
+      'CREATE TABLE IF NOT EXISTS lk_confirmacoes (lead_id TEXT, data_agendada TEXT, tipo TEXT, por TEXT, em INTEGER, PRIMARY KEY (lead_id, data_agendada, tipo))',
+      'CREATE TABLE IF NOT EXISTS lk_acessos (usuario TEXT, dia TEXT, primeiro INTEGER, ultimo INTEGER, acoes INTEGER DEFAULT 0, PRIMARY KEY (usuario, dia))']) {
       try {
         db.exec(sql);
       } catch {}

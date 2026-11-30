@@ -773,6 +773,9 @@
 </section>
 
 <section id="sistema">
+  <div class="card" id="cardUso"><h2>Quem está usando o painel</h2>
+    <p class="sub" style="margin:4px 0 10px">Último acesso, dias que cada pessoa usou e o que registrou (contatos, agendamentos, visitas marcadas). O acesso é contado a partir desta versão; os registros de contato valem desde o começo.</p>
+    <div style="overflow-x:auto"><table id="usoTabela"></table></div></div>
   <div class="card" id="cardUsuarios">
     <h2>Usuários</h2>
     <p class="sub" style="margin:4px 0 10px">Cada pessoa entra com o próprio login e cada contato fica registrado com o nome dela. <b>SDR</b> e <b>Vendedor</b> veem só os leads que estão no nome deles no LeadsOK e cada um conecta o próprio WhatsApp do lembrete em Conexões. <b>Gestor</b> vê o painel inteiro, como o administrador.</p>
@@ -1184,7 +1187,26 @@ $('#btnDom').onclick = async () => {
   b.disabled = false; b.textContent = 'Verificar e ativar';
 };
 const PAPEIS = { sdr: 'SDR', vendedor: 'Vendedor', admin: 'Gestor' };
+async function carregarUso() {
+  const r = await api('/api/uso').catch(() => null);
+  if (!r || r.erro) return;
+  const quando = (t) => { if (!t) return '<span class="ruim">nunca</span>'; const m = Math.round((Date.now() - t) / 60000); return m < 2 ? '<span class="bom">agora</span>' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m / 60)} h` : `<span class="${m > 2880 ? 'ruim' : ''}">há ${Math.floor(m / 1440)} d</span>`; };
+  const PAP = { admin: 'Gestor', sdr: 'SDR', vendedor: 'Vendedor' };
+  const WH = { conectado: '<span class="bom">conectado</span>', desligado: '<span class="ruim">não</span>' };
+  const dd = (d) => d.slice(8) + '/' + d.slice(5, 7);
+  $('#usoTabela').innerHTML = `<thead><tr><th>Pessoa</th><th>Último acesso</th><th>Dias usados</th><th>Últimos 7 dias</th><th>Hoje</th><th>7 dias</th><th>WhatsApp</th><th>Tour · senha</th></tr></thead><tbody>${r.pessoas.map((p) => `<tr>
+    <td><b>${esc(p.nome)}</b><div class="sub">${PAP[p.papel] || p.papel}${p.carteira ? ' · ' + esc(p.carteira) : ''}</div></td>
+    <td>${quando(p.ultimoAcesso)}</td>
+    <td><b>${p.diasAtivos7}</b> de 7<div class="sub">${p.diasAtivos30} em 30 dias</div></td>
+    <td><div style="display:flex;gap:4px">${p.porDia.map((x) => `<i title="${dd(x.dia)}: ${x.entrou ? (x.contatos ? x.contatos + ' contato(s), ' + x.agendou + ' agendou' : 'entrou') : 'não entrou'}" style="width:14px;height:14px;border-radius:4px;display:inline-block;background:${x.contatos ? 'var(--verde)' : x.entrou ? 'rgba(52,211,153,.35)' : 'var(--borda2)'}"></i>`).join('')}</div><div class="sub">${dd(r.dias[0])} a ${dd(r.dias[6])}</div></td>
+    <td>${p.hoje.contatos ? `<b>${p.hoje.contatos}</b> contato(s)${p.hoje.agendou ? ` · <span class="bom">${p.hoje.agendou} agendou</span>` : ''}` : '<span class="sub">nada registrado</span>'}</td>
+    <td>${p.semana.contatos} contatos · ${p.semana.leads} leads<div class="sub">${p.semana.agendou} agendou · ${p.semana.visitasMarcadas} visita(s) marcada(s)</div></td>
+    <td>${WH[p.whats] || esc(p.whats)}</td>
+    <td>${p.tourEm ? '<span class="bom">viu</span>' : '<span class="sub">não</span>'} · ${p.trocouSenha ? '<span class="bom">própria</span>' : '<span class="ruim">provisória</span>'}</td></tr>`).join('')}</tbody>`
+    + '<caption class="sub" style="caption-side:bottom;text-align:left;padding-top:8px">Quadradinhos: verde = registrou contato no dia · verde claro = só entrou · cinza = não entrou.</caption>';
+}
 async function carregarUsuarios() {
+  carregarUso();
   const r = await api('/api/usuarios').catch(() => ({ usuarios: [], vendedores: [] }));
   const l = Array.isArray(r) ? r : r.usuarios;
   $('#vendedoresLk').innerHTML = (r.vendedores || []).map((v) => `<option value="${esc(v)}">`).join('');

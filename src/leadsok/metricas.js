@@ -866,6 +866,48 @@ function confirmarVisita({ leadId, data, tipo, por }) {
   return { ok: true };
 }
 
+// ---------- Uso do painel: quem entrou, quando e o que registrou ----------
+// Grava no máximo 1 vez por minuto por pessoa (o "último acesso"); cada POST conta como uma ação.
+const ultimoGravado = new Map();
+function registrarAcesso(usuario, acao = false) {
+  if (!usuario) return;
+  const agora = Date.now();
+  if (!acao && agora - (ultimoGravado.get(usuario) || 0) < 60000) return;
+  ultimoGravado.set(usuario, agora);
+  try {
+    banco.abrir()?.prepare(`INSERT INTO lk_acessos (usuario, dia, primeiro, ultimo, acoes) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(usuario, dia) DO UPDATE SET ultimo = excluded.ultimo, acoes = lk_acessos.acoes + excluded.acoes`).run(usuario, diaSP(agora), agora, agora, acao ? 1 : 0);
+  } catch {}
+}
+// Por pessoa: último acesso, dias que usou (7 e 30), o que registrou (contatos, agendamentos, visitas marcadas) e os 7 dias
+function usoDoPainel(pessoas) {
+  const d = banco.abrir();
+  if (!d) return { erro: banco.erro() };
+  const hoje = diaSP();
+  const dias = [...Array(7)].map((_, i) => diaSP(Date.now() - (6 - i) * 86400000));
+  const de7 = dias[0], de30 = diaSP(Date.now() - 29 * 86400000);
+  const acesso = d.prepare('SELECT dia, primeiro, ultimo, acoes FROM lk_acessos WHERE usuario = ? AND dia >= ? ORDER BY dia');
+  const contatos = d.prepare("SELECT dia, COUNT(*) n, TOTAL(resultado = 'agendou') agendou, COUNT(DISTINCT lead_id) leads, MAX(em) ultimo FROM lk_contatos WHERE por = ? AND dia >= ? GROUP BY dia");
+  const visitas = d.prepare("SELECT COUNT(*) n FROM lk_visitas WHERE marcado_por = ? AND date(marcado_em / 1000, 'unixepoch', '-3 hours') >= ?");
+  return {
+    dias,
+    pessoas: pessoas.map((p) => {
+      const ac = acesso.all(p.nome, de30);
+      const ct = contatos.all(p.nome, de30);
+      const porDia = Object.fromEntries(dias.map((dd) => [dd, { entrou: false, contatos: 0, agendou: 0 }]));
+      const ativos = new Set();
+      for (const a of ac) { ativos.add(a.dia); if (porDia[a.dia]) porDia[a.dia].entrou = true; }
+      for (const c of ct) { ativos.add(c.dia); if (porDia[c.dia]) Object.assign(porDia[c.dia], { entrou: true, contatos: c.n, agendou: c.agendou }); }
+      const soma = (lista, k, desde) => lista.filter((x) => x.dia >= desde).reduce((t, x) => t + (x[k] || 0), 0);
+      const ultimo = Math.max(0, ...ac.map((a) => a.ultimo), ...ct.map((c) => c.ultimo || 0)) || null;
+      return { ...p, ultimoAcesso: ultimo, diasAtivos7: [...ativos].filter((x) => x >= de7).length, diasAtivos30: ativos.size,
+        hoje: { contatos: soma(ct, 'n', hoje), agendou: soma(ct, 'agendou', hoje) },
+        semana: { contatos: soma(ct, 'n', de7), leads: soma(ct, 'leads', de7), agendou: soma(ct, 'agendou', de7), visitasMarcadas: visitas.get(p.nome, de7).n },
+        porDia: dias.map((dd) => ({ dia: dd, ...porDia[dd] })) };
+    }),
+  };
+}
+
 // Excluir um agendamento da agenda (repetido, marcado errado, venda já fechada). Só no painel: o LeadsOK não muda.
 function excluirAgendamento({ leadId, data, por, desfazer = false }) {
   const d = banco.abrir();
@@ -937,4 +979,4 @@ function vendedoresLeadsOK() {
   return d.prepare("SELECT DISTINCT vendedor FROM lk_leads WHERE vendedor IS NOT NULL AND trim(vendedor) != '' AND COALESCE(vendedor_is_ia, 0) = 0 ORDER BY vendedor").all().map((x) => x.vendedor);
 }
 
-module.exports = { produtividadeLeadsOK, excluirAgendamento, vendedoresLeadsOK, planilhaSdr, planilhaCsv, qualifDoLead, COLUNAS_PLANILHA, briefingLead, gestorDoDia, painelComercial, confirmarVisita, resultadoSdr, criarLeadTeste, removerLeadsTeste, registrarEsperando, filaSdr, registrarContato, marcarNoLeadsOK, historicoContatos, buscarLead, resumoPeriodo, leads, time, agenda, marcarVisita, estoque, resumoHoje, diaSP };
+module.exports = { registrarAcesso, usoDoPainel, produtividadeLeadsOK, excluirAgendamento, vendedoresLeadsOK, planilhaSdr, planilhaCsv, qualifDoLead, COLUNAS_PLANILHA, briefingLead, gestorDoDia, painelComercial, confirmarVisita, resultadoSdr, criarLeadTeste, removerLeadsTeste, registrarEsperando, filaSdr, registrarContato, marcarNoLeadsOK, historicoContatos, buscarLead, resumoPeriodo, leads, time, agenda, marcarVisita, estoque, resumoHoje, diaSP };
