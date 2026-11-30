@@ -92,6 +92,7 @@ function iniciarPainel() {
     if (!igual(partes[2] || '', assinar(validade, usuario))) return null;
     if (!usuario) return { nome: 'Administrador', papel: 'admin', principal: true };
     const u = lerUsuarios().find((x) => chaveNome(x.nome) === chaveNome(usuario));
+    if (u && (u.papel || 'sdr') !== 'admin' && !config.get().comercialAtivo) return null;
     return u ? { nome: u.nome, papel: u.papel || 'sdr', nomeLeadsOK: u.nomeLeadsOK || null, onboardingEm: u.onboardingEm || null, trocouSenha: !!u.senhaTrocadaEm } : null;
   };
 
@@ -104,6 +105,7 @@ function iniciarPainel() {
       // entra pelo login (ex.: marcos@choicecars) ou pelo nome
       const u = lerUsuarios().find((x) => chaveNome(x.login) === chaveNome(nome)) || lerUsuarios().find((x) => chaveNome(x.nome) === chaveNome(nome));
       if (!u || !req.body.senha || !igual(crypto.scryptSync(req.body.senha, u.sal, 64).toString('hex'), u.hash)) return res.redirect('/login?erro=1');
+      if ((u.papel || 'sdr') !== 'admin' && !config.get().comercialAtivo) return res.redirect('/login?erro=desligado');
       usuario = u.nome;
     } else if (!senhaConfere(req.body.senha)) return res.redirect('/login?erro=1');
     const validade = Date.now() + TRINTA_DIAS;
@@ -155,7 +157,7 @@ function iniciarPainel() {
     return iguais.length === 1 ? iguais[0] : null;
   };
   const daCarteira = (u, vendedor) => semAcento(vendedor) === semAcento(carteiraDe(u));
-  app.get('/api/eu', (req, res) => res.json({ ...req.usuario, carteira: carteiraDe(req.usuario), ...(req.usuario.principal ? { onboardingEm: (config.get().onboardingAdminEm) || null } : {}) }));
+  app.get('/api/eu', (req, res) => res.json({ ...req.usuario, comercialAtivo: !!config.get().comercialAtivo, carteira: carteiraDe(req.usuario), ...(req.usuario.principal ? { onboardingEm: (config.get().onboardingAdminEm) || null } : {}) }));
   // Uso do painel (só administrador): quem está usando, desde quando e o que registrou
   app.get('/api/uso', (req, res) => {
     if (req.usuario.papel !== 'admin') return res.status(403).json({ erro: 'Só o administrador' });

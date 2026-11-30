@@ -25,7 +25,9 @@ const PADRAO = {
   numeroAprovador: '', // opcional: também manda a prévia no WhatsApp desse número
 
   // comissao: o que quem posta o carro no grupo de repasse cobra; entra no custo antes da margem da loja
-  margem: { tipo: 'fixo', valor: 3000, arredondarPara: 0, comissao: 6000 },
+  margem: { tipo: 'fixo', valor: 3000, arredondarPara: 0, comissao: 3000 },
+  // comercial (Fila do SDR, Agenda, LeadsOK, lembretes): desligado; a loja passou a usar o Car Million como CRM
+  comercialAtivo: false,
 
   // O que o comprador procura. Lista vazia = aceita qualquer carro.
   buscas: [

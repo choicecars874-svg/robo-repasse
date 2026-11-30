@@ -22,6 +22,6 @@
   <div class="erro" id="erro">Usuário ou senha incorretos</div>
   <button>Entrar</button>
 </form>
-<script>if (location.search.includes('erro')) document.getElementById('erro').style.display = 'block';</script>
+<script>if (location.search.includes('erro')) { const e = document.getElementById('erro'); e.style.display = 'block'; if (location.search.includes('desligado')) e.textContent = 'O acesso comercial foi desativado. Fale com o administrador.'; }</script>
 </body>
 </html>

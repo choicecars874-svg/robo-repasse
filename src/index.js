@@ -6,9 +6,11 @@ const { iniciarPainel } = require('./painel');
 
 iniciarPainel();
 robo.iniciar();
-require('./leadsok/coletor').iniciar();
+const config = require('./config');
+// comercial desligado (CRM agora é o Car Million): não lê o LeadsOK nem conecta os WhatsApps dos vendedores
+if (config.get().comercialAtivo) require('./leadsok/coletor').iniciar();
 require('./cockpit').iniciar(); // idem: só depois que o login do Cockpit for cadastrado // só coleta depois que o login do LeadsOK for cadastrado no painel
-require('./sdrWhats').iniciar(); // WhatsApp do SDR: só conecta se já tiver sido conectado pelo QR no painel
+if (config.get().comercialAtivo) require('./sdrWhats').iniciar(); // WhatsApp do SDR: só conecta se já tiver sido conectado pelo QR no painel
 
 process.on('unhandledRejection', (e) => console.error('Erro não tratado:', e));
 

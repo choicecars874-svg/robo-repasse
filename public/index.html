@@ -645,7 +645,7 @@
       <div><label>Desconto máximo (%) — acima é suspeito</label><input type="number" data-c="fipe.descontoMaximo"></div>
       <div><label>Consultar FIPE na internet quando o anúncio não traz</label><select data-c="fipe.consultarOnline" data-t="bool"><option value="true">Sim</option><option value="false">Não</option></select></div>
     </div>
-    <p class="sub">O desconto é calculado sobre o preço de venda, já com a margem. Preço de venda = repasse + comissão de quem posta no grupo + margem da loja. Ex.: FIPE 120 mil, repasse 93 mil + 6 mil de comissão + 3 mil de margem = 102 mil → 15% abaixo. No modo automático, carro sem FIPE encontrada é ignorado.</p>
+    <p class="sub">O desconto é calculado sobre o preço de venda, já com a margem. Preço de venda = repasse + comissão de quem posta no grupo + margem da loja. Ex.: repasse 93 mil + 3 mil de comissão + 3 mil de margem = 99 mil; com FIPE 117 mil, fica 15% abaixo. No modo automático, carro sem FIPE encontrada é ignorado.</p>
   </div>
   <div class="card">
     <h2>Palavras que descartam o anúncio</h2>
@@ -745,7 +745,7 @@
     <div class="contasIg" id="igContasCfg"></div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><input type="password" id="igToken" placeholder="Cole o token do perfil aqui" autocomplete="off" style="flex:1;min-width:220px"><button class="btn verde" id="btnIgToken">Conectar perfil</button></div>
   </div>
-  <div class="card">
+  <div class="card" id="cardLeadsOK">
     <div class="cardTopo"><div><h2>LeadsOK (comercial)</h2><p class="sub">Lê leads, conversas (sem o texto), fichas, agenda e estoque a cada 15 minutos. Só leitura: não envia, não arquiva e não marca nada como lido.</p></div><span class="status"><span class="dot" id="lkDot"></span><span id="lkStatus">…</span></span></div>
     <div id="lkInfo" class="sub" style="margin-bottom:10px"></div>
     <div class="linha">
@@ -774,7 +774,7 @@
 </section>
 
 <section id="sistema">
-  <div class="card" id="cardUso"><h2>Quem está usando o painel</h2>
+  <div class="card" id="cardUso" data-comercial><h2>Quem está usando o painel</h2>
     <p class="sub" style="margin:4px 0 10px">Último acesso, dias que cada pessoa usou e o que registrou (contatos, agendamentos, visitas marcadas). O acesso é contado a partir desta versão; os registros de contato valem desde o começo.</p>
     <div style="overflow-x:auto"><table id="usoTabela"></table></div></div>
   <div class="card" id="cardUsuarios">
@@ -2339,6 +2339,12 @@ function passosDoTour() {
     comum.fila,
     { aba: 'comSdr', titulo: 'Resgate: sem resposta dos vendedores', html: `<p>Na lista <b>"Sem resposta de ninguém (outros vendedores)"</b> ficam os clientes que mandaram mensagem e o vendedor não respondeu há mais de 1 h.</p><p>Ligue antes que esfrie e registre o que combinou. As visitas que você agendar nesses leads aparecem na sua Agenda, e o lembrete sai pelo seu WhatsApp.</p>` },
     comum.contato, comum.agenda, comum.conexoes, comum.resultado, comum.senha];
+  if (!eu.comercialAtivo) return [
+    { titulo: `Bem-vindo${nome && nome !== 'Administrador' ? ', ' + esc(nome) : ''}! 👋`, html: `<p>Este é o painel de marketing da Choice: grupos de repasse no WhatsApp, Instagram e anúncios num lugar só.</p>` },
+    { aba: 'inicio', alvo: 'nav [data-aba="inicio"]', titulo: 'Grupos de repasse', html: `<p>O robô lê os grupos de repasse, monta o anúncio (preço com comissão e margem, FIPE e % abaixo) e posta no grupo da Choice. Em <b>Configurações</b> ficam a margem, a comissão e os filtros.</p>` },
+    { aba: 'instagram', alvo: 'nav [data-aba="instagram"]', titulo: 'Instagram', html: `<p>Seguidores, alcance e os posts de cada perfil, mais o Direct sem resposta.</p>` },
+    { aba: 'comCockpit', alvo: 'nav [data-aba="comCockpit"]', titulo: 'Anúncios', html: `<p>Os anúncios no Webmotors: visualizações, contatos e o custo por lead de cada carro.</p><p>Para rever este tour: <b>Como usar o painel</b>, no pé do menu.</p>` },
+  ];
   return [
     { titulo: `Bem-vindo${nome && nome !== 'Administrador' ? ', ' + esc(nome) : ''}! 👋`, html: `<p>Este é o painel de gestão da Choice: grupos de WhatsApp, Instagram e o comercial (LeadsOK) num lugar só.</p><p>Vamos ver o que olhar todo dia. Leva 1 minuto.</p>` },
     { aba: 'painel', alvo: 'nav [data-aba="painel"]', titulo: 'Painel: a loja num olhar', html: `<p><b>Alertas</b> do que precisa de ação, <b>funil</b> (leads → respondidos → agendaram → vieram → compraram), <b>metas</b> com a projeção do mês e o resultado por canal e por vendedor.</p>` },
@@ -2432,8 +2438,20 @@ $('#filtroGrupo').onchange = () => carregarPainel();
     return;
   }
   $('#verTour').onclick = abrirTour;
-  if (!eu.onboardingEm) setTimeout(abrirTour, 1200);
   carregarConfig();
+  if (!eu.comercialAtivo) {
+    // comercial desligado (o CRM é o Car Million): fica grupos, Instagram, anúncios (Webmotors) e configurações
+    document.querySelectorAll('nav > [data-aba="painel"], nav > [data-aba="metas"], #cardLeadsOK, [data-comercial]').forEach((el) => { el.hidden = true; });
+    document.querySelectorAll('#menuComercial .sub-itens button').forEach((b) => { b.hidden = b.dataset.aba !== 'comCockpit'; });
+    const t = $('#menuComercial .titulo'); if (t) t.innerHTML = t.innerHTML.replace('Comercial', 'Anúncios');
+    $('#menuComercial').classList.remove('fechado');
+    const visivel = (a) => { const b = document.querySelector(`nav [data-aba="${a}"]`); return b && !b.hidden && !b.closest('[hidden]'); };
+    let aba = 'inicio'; try { aba = localStorage.getItem('aba') || 'inicio'; } catch {}
+    abrirAba(visivel(aba) ? aba : 'inicio');
+    if (!eu.onboardingEm) setTimeout(abrirTour, 1200);
+    return;
+  }
+  if (!eu.onboardingEm) setTimeout(abrirTour, 1200);
   let abaSalva = 'painel'; try { abaSalva = localStorage.getItem('aba') || 'painel'; } catch {}
   abrirAba(abaSalva);
 })();
