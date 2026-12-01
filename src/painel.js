@@ -96,6 +96,20 @@ function iniciarPainel() {
     return u ? { nome: u.nome, papel: u.papel || 'sdr', nomeLeadsOK: u.nomeLeadsOK || null, onboardingEm: u.onboardingEm || null, trocouSenha: !!u.senhaTrocadaEm } : null;
   };
 
+  // Página pública de privacidade (exigida pelo Google para publicar o app do backup no Drive)
+  app.get('/privacidade', (_, res) => res.set('Cache-Control', 'public, max-age=3600').type('html').send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Política de privacidade · Gestão Choice</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;color:#1d1d1f;background:#fff}h1{font-size:26px}h2{font-size:18px;margin-top:28px}</style></head><body>
+<h1>Política de privacidade · Gestão Choice</h1>
+<p>A Gestão Choice é a central interna de marketing da Choice Cars (Av. Maria Campos, 874, Centro, Osasco - SP). Ela é usada só pela equipe da loja.</p>
+<h2>O que o app "Gestão Choice Backup" faz no Google Drive</h2>
+<p>Com a permissão <b>drive.file</b>, o app cria uma pasta "Backup Gestão Choice" no Google Drive da própria loja e guarda nela, uma vez por dia, uma cópia das configurações da central, do histórico de anúncios de carros publicados e das contagens de cliques. Ele só enxerga os arquivos que ele mesmo criou; não lê nenhum outro arquivo do Drive.</p>
+<h2>Dados de pessoas</h2>
+<p>O backup não contém dados de clientes, senhas nem tokens de acesso. Nenhum dado é vendido ou compartilhado com terceiros.</p>
+<h2>Como remover o acesso</h2>
+<p>O acesso pode ser revogado a qualquer momento em <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, e a pasta pode ser apagada no próprio Google Drive.</p>
+<h2>Contato</h2>
+<p>Choice Cars · (11) 5464-3313</p>
+<p style="color:#6e6e73;font-size:14px">Atualizada em 1 de dezembro de 2026.</p></body></html>`));
   app.get('/login', (_, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(PUBLICO, 'login.html')));
   app.get('/marca.png', (_, res) => res.sendFile(path.join(__dirname, '..', 'logo.png')));
   app.post('/login', (req, res) => {
