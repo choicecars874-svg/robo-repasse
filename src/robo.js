@@ -45,7 +45,10 @@ const logger = pino(
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const aleatorio = ([min, max]) => (min + Math.random() * (max - min)) * 1000;
 
-const estado = { status: 'iniciando', qr: null, numero: null, grupos: [], eventos: [], desde: Date.now(), ultimaLida: null, ultimaRecebida: null, reconexoesSemLer: 0 };
+const estado = { status: 'iniciando', qr: null, numero: null, grupos: [], eventos: [], desde: Date.now(), ultimaLida: null, ultimaRecebida: null, reconexoesSemLer: 0, confirmadoEm: null, confirmacaoErro: null };
+const saude = require('./saude');
+// contagem da hora para o resumo do robô dos grupos
+const contHora = { lidos: 0, postados: 0, vendidos: 0, ignorados: {}, falhas: [] };
 const historico = fs.existsSync(ARQ_HIST) ? JSON.parse(fs.readFileSync(ARQ_HIST, 'utf8')) : { chaves: [], postados: [] };
 const salvarHist = () => fs.writeFileSync(ARQ_HIST, JSON.stringify(historico));
 
@@ -71,7 +74,13 @@ function evento(tipo, texto) {
   try {
     fs.writeFileSync(ARQ_EVENTOS, JSON.stringify(estado.eventos));
   } catch {}
-  if (tipo === 'ignorado') estatisticas.contarIgnorado(texto);
+  if (tipo === 'ignorado') {
+    estatisticas.contarIgnorado(texto);
+    const motivo = String(texto).split(' — ').pop().replace(/\s*\(.*$/, '').slice(0, 40);
+    contHora.ignorados[motivo] = (contHora.ignorados[motivo] || 0) + 1;
+  }
+  if (tipo === 'postado') contHora.postados++;
+  if (tipo === 'vendido') contHora.vendidos++;
   if (tipo === 'vendido') estatisticas.contar('vendidos');
 }
 
@@ -155,7 +164,10 @@ async function iniciar() {
     if (qr) {
       if (estado.status !== 'aguardando-qr') estado.desde = Date.now();
       estado.status = 'aguardando-qr';
+      estado.confirmadoEm = null;
       estado.qr = await QRCode.toDataURL(qr);
+      saude.alerta('whats:qr', { robo: 'vigia', nivel: 'urgente', texto: 'O WhatsApp do robô pede QR Code: os grupos estão parados até alguém escanear',
+        ajuda: 'No celular do número do robô: WhatsApp → Configurações → Aparelhos conectados → Conectar aparelho → aponte a câmera para o QR Code em Configurações → Integrações → WhatsApp.' });
     }
     if (connection === 'open') {
       if (estado.status !== 'conectado') estado.desde = Date.now();
@@ -163,6 +175,8 @@ async function iniciar() {
       estado.qr = null;
       estado.numero = sock.user?.id?.split(':')[0];
       evento('ok', 'Conectado ao WhatsApp');
+      saude.fechar('whats:qr', 'QR Code escaneado, WhatsApp conectado');
+      setTimeout(() => confirmarWhats().catch(() => {}), 20 * 1000);
       atualizarGrupos().catch(() => {});
       setTimeout(() => limpezaUnica().catch(() => {}), 15000);
     }
@@ -170,8 +184,11 @@ async function iniciar() {
       const codigo = lastDisconnect?.error?.output?.statusCode;
       if (estado.status === 'conectado') estado.desde = Date.now(); // começa a contar o tempo sem conexão
       estado.status = 'desconectado';
+      estado.confirmadoEm = null;
       if (codigo === DisconnectReason.loggedOut) {
         evento('erro', 'WhatsApp desconectado. Gere um novo QR no painel.');
+        saude.alerta('whats:qr', { robo: 'vigia', nivel: 'urgente', texto: 'O WhatsApp do robô foi desconectado no celular: precisa escanear o QR Code de novo',
+          ajuda: 'No celular do número do robô: WhatsApp → Configurações → Aparelhos conectados → Conectar aparelho → aponte a câmera para o QR Code em Configurações → Integrações → WhatsApp.' });
         fs.rmSync(DIR_AUTH, { recursive: true, force: true });
       } else {
         evento('aviso', 'Conexão caiu, reconectando...');
@@ -194,6 +211,7 @@ async function iniciar() {
             continue;
           }
           estado.ultimaLida = Date.now();
+          contHora.lidos++;
           estado.reconexoesSemLer = 0;
           if (await tratarVendido(m)) continue;
           await receber(m);
@@ -528,6 +546,8 @@ function aprovar(id, precoVenda) {
     naFila = Math.max(0, naFila - 1);
     pendentes.set(id, item); // volta para a lista se falhar
     evento('erro', `Não postou ${item.carro.modelo}: ${e.message}`);
+    contHora.falhas.push(`não postou ${item.carro.modelo}: ${e.message}`);
+    saude.rodada('grupos', { ok: false, resumo: `não postou ${item.carro.modelo} ${item.carro.ano || ''}`, erro: e.message });
   });
   return fila;
 }
@@ -698,6 +718,59 @@ setInterval(() => {
     setTimeout(iniciar, 3000);
   }
 }, 10 * 60 * 1000).unref();
+
+// Estado de verdade: "conectado" só vale se o WhatsApp responder a uma consulta (dados do grupo de destino).
+// Roda a cada 10 min e grava a rodada do vigia.
+async function confirmarWhats() {
+  const inicio = Date.now();
+  const cfg = config.get();
+  if (estado.status !== 'conectado' || !sock) {
+    const min = Math.round((Date.now() - estado.desde) / 60000);
+    const resumo = estado.status === 'aguardando-qr' ? `esperando QR Code há ${min} min` : `WhatsApp ${estado.status} há ${min} min`;
+    saude.rodada('vigia', { inicio, ok: false, resumo, erro: resumo, alertar: min >= 5 });
+    return false;
+  }
+  try {
+    const alvo = cfg.grupoDestino || cfg.gruposOrigem[0];
+    const r = await Promise.race([alvo ? sock.groupMetadata(alvo) : sock.fetchStatus?.(sock.user.id), new Promise((_, n) => setTimeout(() => n(new Error('o WhatsApp não respondeu em 20 s')), 20000))]);
+    if (alvo && !r?.id) throw new Error('resposta vazia do WhatsApp');
+    estado.confirmadoEm = Date.now();
+    estado.confirmacaoErro = null;
+    const ult = estado.ultimaLida ? `última mensagem dos grupos há ${Math.round((Date.now() - estado.ultimaLida) / 60000)} min` : 'nenhuma mensagem dos grupos desde que ligou';
+    saude.rodada('vigia', { inicio, ok: true, resumo: `confirmado com o WhatsApp · ${ult}` });
+    return true;
+  } catch (e) {
+    estado.confirmacaoErro = e.message;
+    saude.rodada('vigia', { inicio, ok: false, resumo: 'o WhatsApp não confirmou a conexão', erro: e.message });
+    return false;
+  }
+}
+setTimeout(() => confirmarWhats().catch(() => {}), 60 * 1000).unref();
+setInterval(() => confirmarWhats().catch(() => {}), 10 * 60 * 1000).unref();
+// resumo de cada hora do robô dos grupos
+setInterval(() => {
+  const ign = Object.entries(contHora.ignorados).sort((a, b) => b[1] - a[1]);
+  const nIgn = ign.reduce((s, [, n]) => s + n, 0);
+  const falhas = contHora.falhas.length;
+  const partes = [`leu ${contHora.lidos} mensagem(ns)`, `postou ${contHora.postados} carro(s)`];
+  if (nIgn) partes.push(`ignorou ${nIgn} (${ign.slice(0, 3).map(([m, n]) => `${n} ${m}`).join(', ')})`);
+  if (contHora.vendidos) partes.push(`${contHora.vendidos} aviso(s) de vendido`);
+  if (falhas) partes.push(`${falhas} post(s) falharam`);
+  const ok = !(falhas && !contHora.postados);
+  saude.rodada('grupos', { inicio: Date.now() - 60 * 60 * 1000, ok, resumo: 'Nesta hora: ' + partes.join(', '), erro: ok ? null : contHora.falhas[0] });
+  Object.assign(contHora, { lidos: 0, postados: 0, vendidos: 0, ignorados: {}, falhas: [] });
+}, 60 * 60 * 1000).unref();
+saude.definirEstado('grupos', () => {
+  const cfg = config.get();
+  if (!cfg.gruposOrigem.length || !cfg.grupoDestino) return { status: 'nao_comecou', detalhe: 'grupos de origem e de destino ainda não escolhidos em Configurações' };
+  const h = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo', hour: 'numeric', hour12: false }));
+  const confirmado = estado.confirmadoEm && Date.now() - estado.confirmadoEm < 25 * 60 * 1000;
+  let saudeG = null;
+  if (!confirmado) saudeG = 'falha';
+  else if (h >= 8 && h < 21 && Date.now() - Math.max(estado.ultimaLida || 0, estado.desde || 0) > 3 * 3600 * 1000) saudeG = 'atrasado';
+  return { status: 'ligado', saude: saudeG, detalhe: `${cfg.modo === 'aprovacao' ? 'aprovar antes de postar' : 'posta automático'} · ${cfg.gruposOrigem.length} grupo(s) de origem` };
+});
+saude.definirEstado('vigia', () => ({ status: 'ligado' }));
 
 async function enviarTeste(jid) {
   await enviar(jid, [], '✅ Teste do Robô de Repasse da Choice Cars. Pode apagar esta mensagem.');

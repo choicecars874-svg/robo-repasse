@@ -80,6 +80,27 @@
   #tour .tourSenha input { margin-bottom:8px; }
   #tour .tourErro { color:var(--verm); font-size:14px; min-height:18px; }
   @media (max-width:820px) { #tour .tourCard { left:16px; right:16px; bottom:16px; width:auto; } #tour .tourFoco { display:none; } }
+  /* ---------- Robôs: saúde, alertas, backup ---------- */
+  .btn.laranja { background:#f97316; border-color:#f97316; color:#1a0d02; font-weight:700; } .btn.laranja:hover { filter:brightness(1.08); }
+  .btn.vermelho { background:var(--verm); border-color:var(--verm); color:#fff; }
+  .acoesPerigo { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px dashed var(--borda2); }
+  .ultimaLeitura { display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--sub); margin:0 0 12px; }
+  .ultimaLeitura i { width:9px; height:9px; border-radius:50%; background:var(--verde); display:inline-block; flex:none; }
+  .ultimaLeitura.amarelo { color:var(--amar); } .ultimaLeitura.amarelo i { background:var(--amar); }
+  .ultimaLeitura.vermelho { color:var(--verm); } .ultimaLeitura.vermelho i { background:var(--verm); }
+  .rbTotais { display:flex; gap:10px; flex-wrap:wrap; margin:4px 0 14px; } .rbTotais span { padding:6px 12px; border-radius:999px; background:var(--card2); font-size:14px; }
+  .rbGrade { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; } .rbGrade .card { margin:0; }
+  .rbCard h3 { margin:0; font-size:17px; } .rbCard .faz { color:var(--sub); font-size:14px; margin:6px 0 10px; line-height:1.45; }
+  .selo { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12.5px; font-weight:700; }
+  .selo.em_dia { background:rgba(52,211,153,.14); color:var(--verde); } .selo.atrasado { background:rgba(251,191,36,.16); color:var(--amar); } .selo.falha { background:rgba(248,113,113,.16); color:var(--verm); }
+  .selo.st { background:var(--card2); color:var(--txt); font-weight:600; }
+  .rbLog { margin:10px 0 0; padding:0; list-style:none; font-size:13.5px; } .rbLog li { display:flex; gap:8px; padding:5px 0; border-top:1px solid var(--borda); }
+  .rbLog time { color:var(--sub); min-width:92px; flex:none; font-variant-numeric:tabular-nums; } .rbLog .x { color:var(--verm); }
+  .rbAlerta { display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border-radius:14px; margin-bottom:10px; background:rgba(251,191,36,.08); border:1px solid rgba(251,191,36,.35); }
+  .rbAlerta.urgente { background:rgba(248,113,113,.1); border-color:rgba(248,113,113,.5); }
+  .rbAlerta b { display:block; font-size:15.5px; font-weight:650; line-height:1.4; letter-spacing:0; font-family:inherit; } .rbAlerta .ajuda { color:var(--sub); font-size:14px; margin-top:4px; }
+  .barraEsp { height:10px; border-radius:6px; background:var(--card2); overflow:hidden; margin:8px 0 4px; } .barraEsp i { display:block; height:100%; background:var(--ouro); }
+  @media (max-width:820px) { .rbGrade { grid-template-columns:1fr; } }
   .btn.ruimBtn { color:var(--verm); } .btn.vermelho { background:var(--verm); border-color:var(--verm); color:#fff; }
   .btn.verm { background:rgba(248,113,113,.12); border-color:rgba(248,113,113,.4); color:var(--verm); }
   .badge { background:var(--ouro); color:#1a1405; border-radius:7px; padding:0 7px; font-size:12px; font-weight:700; margin-left:auto; }
@@ -293,6 +314,7 @@
   <div class="grupoMenu" id="menuConfig">
     <button class="titulo" data-abre="menuConfig"><svg class="i"><use href="#i-config"/></svg>Configurações <svg class="i seta"><use href="#i-seta"/></svg></button>
     <div class="sub-itens">
+      <button data-aba="robos">Robôs <span class="badge" id="nAlertas" hidden></span></button>
       <button data-aba="integracoes">Integrações</button>
       <button data-aba="sistema">Sistema</button>
     </div>
@@ -343,6 +365,7 @@
 </section>
 
 <section id="instagram">
+  <p class="ultimaLeitura" data-robo="instagram"></p>
   <div id="igVazio" class="card" hidden><h2>Nenhum perfil conectado</h2><p class="sub" style="margin:4px 0 14px">Conecte os perfis em Configurações → Integrações (choicecarsbr, reservachoice1, oelyaspereira).</p><button class="btn verde" data-ir="integracoes">Conectar perfis</button></div>
   <div id="igConteudo" hidden>
     <div class="atalhos igPer"><button data-p="hoje" class="ativo">Hoje</button><button data-p="ontem">Ontem</button><button data-p="7">7 dias</button><button data-p="30">30 dias</button></div>
@@ -503,6 +526,7 @@
 </section>
 
 <section id="comCockpit">
+  <p class="ultimaLeitura" data-robo="cockpit"></p>
   <div class="lkAviso" id="ckAviso" hidden></div>
   <div class="eyebrow">Este mês · Cockpit</div>
   <div class="kpis">
@@ -576,6 +600,7 @@
 </section>
 
 <section id="inicio">
+  <p class="ultimaLeitura" data-robo="grupos"></p>
   <div class="periodoBar" id="perGrupos"><select id="filtroGrupo" class="selGrupo"><option value="">Todos os grupos</option></select></div>
   <div class="eyebrow" id="perGruposRot">Hoje</div>
   <div class="kpis">
@@ -773,6 +798,31 @@
   </div>
 </section>
 
+<section id="robos">
+  <div id="rbAlertas"></div>
+  <div class="rbTotais" id="rbTotais"></div>
+  <div class="rbGrade" id="rbGrade"></div>
+  <div class="grade" style="margin-top:16px">
+    <div class="card" id="rbBackup"><h2>Backup no Google Drive</h2><div id="rbBackupInfo"></div>
+      <details id="rbBackupCred" style="margin-top:12px"><summary class="sub" style="cursor:pointer">Conectar o Google Drive (credenciais)</summary>
+        <p class="sub" style="margin:8px 0">As três informações vêm do projeto "Google Choice" no Google Cloud e do OAuth Playground. Ficam guardadas só no servidor e não vão para o backup.</p>
+        <label>ID do cliente</label><input id="bkId" autocomplete="off" placeholder="…apps.googleusercontent.com">
+        <label>Chave secreta do cliente</label><input id="bkSecret" type="password" autocomplete="new-password">
+        <label>Refresh token</label><input id="bkToken" type="password" autocomplete="new-password">
+        <p><button class="btn" id="btnBkCred">Salvar credenciais</button></p></details>
+      <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="btnBkAgora">Fazer backup de teste agora</button></p>
+      <div class="acoesPerigo" id="rbBackupLiga"></div></div>
+    <div>
+      <div class="card"><h2>Vencimentos</h2><div id="rbVence"></div>
+        <details style="margin-top:12px"><summary class="sub" style="cursor:pointer">Plano do servidor (Oracle)</summary>
+          <div class="linha"><div><label>Plano</label><input id="svPlano" placeholder="ex.: teste gratuito, Always Free, pago"></div><div><label>Vence em (vazio se não vence)</label><input id="svVence" type="date"></div></div>
+          <p><button class="btn" id="btnSv">Salvar</button></p></details></div>
+      <div class="card"><h2>Espaço no servidor</h2><div id="rbEspaco"></div></div>
+    </div>
+  </div>
+  <div class="card"><details><summary><b>Alertas resolvidos</b> <span class="sub">· o registro fica guardado</span></summary><div id="rbFechados" style="margin-top:10px"></div></details></div>
+</section>
+
 <section id="sistema">
   <div class="card" id="cardUso" data-comercial><h2>Quem está usando o painel</h2>
     <p class="sub" style="margin:4px 0 10px">Último acesso, dias que cada pessoa usou e o que registrou (contatos, agendamentos, visitas marcadas). O acesso é contado a partir desta versão; os registros de contato valem desde o começo.</p>
@@ -874,6 +924,7 @@ const TITULOS = {
   config: ['Configurações dos grupos', 'Tudo que define o que o robô pega e como ele posta.'],
   integracoes: ['Integrações', 'Contas conectadas ao GESTÃO CHOICE: WhatsApp, Instagram e LeadsOK.'],
   sistema: ['Sistema', 'Versão, atualização e senha do painel.'],
+  robos: ['Robôs', 'Tudo o que roda sozinho: se está em dia, o que fez em cada rodada, alertas, backup, vencimentos e espaço do servidor.'],
 };
 function abrirAba(aba) {
   const b = document.querySelector(`nav button[data-aba="${aba}"]`);
@@ -884,9 +935,9 @@ function abrirAba(aba) {
   document.body.classList.remove('menuAberto'); scrollTo(0, 0);
   try { localStorage.setItem('aba', aba); } catch {}
   const [titulo, sub] = TITULOS[aba];
-  $('#tEyebrow').textContent = aba.startsWith('ig') ? 'Instagram' : (aba.startsWith('com') || aba.startsWith('sdr')) ? 'Comercial' : ['integracoes', 'sistema'].includes(aba) ? 'Configurações' : aba === 'instagram' ? 'Redes' : aba === 'painel' ? new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long' }) : 'Grupos';
+  $('#tEyebrow').textContent = aba.startsWith('ig') ? 'Instagram' : (aba.startsWith('com') || aba.startsWith('sdr')) ? 'Comercial' : ['integracoes', 'sistema', 'robos'].includes(aba) ? 'Configurações' : aba === 'instagram' ? 'Redes' : aba === 'painel' ? new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long' }) : 'Grupos';
   $('#tTitulo').textContent = titulo; $('#tSub').textContent = sub;
-  ({ painel: carregarGeral, inicio: carregarPainel, instagram: carregarInstagram, igDirect: carregarInstagram, igPostsSec: carregarPostsIg, integracoes: () => { carregarIgCfg(); carregarLkCfg(); carregarCkCfg(); }, comLeads: carregarLeads, comTime: carregarTime, comAgenda: carregarAgenda, comEstoque: carregarEstoque, comCockpit: carregarCockpit, comSdr: carregarSdr, sdrConexoes: carregarWhatsSdr, comSdrRes: carregarSdrRes, comGestor: carregarGestor, sistema: () => { carregarSistema(); carregarDominio(); carregarUsuarios(); }, aprovar: carregarPendentes, historico: carregarHistorico })[aba]?.();
+  ({ painel: carregarGeral, inicio: carregarPainel, instagram: carregarInstagram, igDirect: carregarInstagram, igPostsSec: carregarPostsIg, integracoes: () => { carregarIgCfg(); carregarLkCfg(); carregarCkCfg(); }, comLeads: carregarLeads, comTime: carregarTime, comAgenda: carregarAgenda, comEstoque: carregarEstoque, comCockpit: carregarCockpit, comSdr: carregarSdr, sdrConexoes: carregarWhatsSdr, robos: carregarRobos, comSdrRes: carregarSdrRes, comGestor: carregarGestor, sistema: () => { carregarSistema(); carregarDominio(); carregarUsuarios(); }, aprovar: carregarPendentes, historico: carregarHistorico })[aba]?.();
 }
 document.querySelectorAll('nav button[data-aba]').forEach((b) => b.onclick = () => abrirAba(b.dataset.aba));
 document.querySelectorAll('[data-ir]').forEach((a) => a.onclick = () => abrirAba(a.dataset.ir));
@@ -898,19 +949,97 @@ document.querySelectorAll('.subabas button').forEach((b) => b.onclick = () => {
 document.querySelectorAll('[data-abre]').forEach((b) => b.onclick = () => $('#' + b.dataset.abre).classList.toggle('fechado'));
 $('#menu').onclick = () => document.body.classList.toggle('menuAberto');
 
+// ---------- Robôs: saúde, alertas, backup, vencimentos e espaço ----------
+const quandoTxt = (t) => { if (!t) return 'nunca'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m / 60)} h` : `há ${Math.floor(m / 1440)} d`; };
+const tamTxt = (b) => (b >= 1024 ** 3 ? (b / 1024 ** 3).toFixed(1) + ' GB' : b >= 1024 ** 2 ? Math.round(b / 1024 ** 2) + ' MB' : Math.round((b || 0) / 1024) + ' KB');
+const SAUDE = { em_dia: 'em dia', atrasado: 'atrasado', falha: 'com falha' };
+const STATUS_RB = { ligado: 'ligado', desligado: 'desligado', pausado: 'pausado', nao_comecou: 'não começou' };
+let ultimaSaude = null;
+// selo "última leitura" nas telas que leem de fora (grupos, Instagram, Cockpit)
+function pintarLeituras(r) {
+  document.querySelectorAll('.ultimaLeitura[data-robo]').forEach((el) => {
+    const rb = r.robos.find((x) => x.id === el.dataset.robo); if (!rb) return;
+    const alertas = rb.alertas.length;
+    el.className = 'ultimaLeitura' + (rb.saude === 'falha' ? ' vermelho' : rb.saude === 'atrasado' || alertas ? ' amarelo' : '');
+    const leit = rb.ultimaBoa ? `Última leitura boa ${quandoTxt(rb.ultimaBoa.inicio)}` : 'Ainda sem leitura registrada';
+    el.innerHTML = `<i></i><span>${leit}${rb.ultima ? ' · ' + esc(rb.ultima.ok ? rb.ultima.resumo : 'última rodada: ' + (rb.ultima.erro || rb.ultima.resumo)) : ''}${rb.saude && rb.saude !== 'em_dia' ? ' · <b>' + SAUDE[rb.saude] + '</b>' : ''}${alertas ? ` · <a data-ir="robos" style="cursor:pointer">${alertas} alerta(s)</a>` : ''}</span>`;
+    el.querySelectorAll('[data-ir]').forEach((a) => a.onclick = () => abrirAba(a.dataset.ir));
+  });
+}
+async function lerSaude() {
+  const r = await api('/api/saude').catch(() => null);
+  if (r) { ultimaSaude = r; pintarLeituras(r); }
+  return r;
+}
+setInterval(() => { if (eu?.papel === 'admin') lerSaude().then((r) => { if (r && $('#robos').classList.contains('ativo')) desenharRobos(r); }); }, 60000);
+async function carregarRobos() { const r = await lerSaude(); if (r) desenharRobos(r); }
+function desenharRobos(r) {
+  const t = r.totais;
+  $('#rbAlertas').innerHTML = r.alertas.map((a) => `<div class="rbAlerta ${a.nivel === 'urgente' ? 'urgente' : ''}"><div><b>${a.nivel === 'urgente' ? 'URGENTE · ' : ''}${esc(a.texto)}</b>${a.ajuda ? `<div class="ajuda">${esc(a.ajuda)}</div>` : ''}<div class="sub" style="font-size:13px;margin-top:4px">aberto ${quandoTxt(a.aberto_em)} · fecha sozinho quando resolver</div></div></div>`).join('')
+    || '<div class="card" style="padding:14px 18px"><span class="bom">Nenhum alerta aberto.</span></div>';
+  $('#rbTotais').innerHTML = `<span><b>${t.total}</b> robôs</span><span>${t.ligado} ligado(s) · ${t.desligado} desligado(s) · ${t.pausado} pausado(s) · ${t.nao_comecou} não começou</span><span class="bom">${t.em_dia} em dia</span><span style="color:var(--amar)">${t.atrasado} atrasado(s)</span><span class="ruim">${t.falha} com falha</span>`;
+  $('#rbGrade').innerHTML = r.robos.map((rb) => `<div class="card rbCard"><div class="cardTopo" style="gap:8px;flex-wrap:wrap"><h3>${esc(rb.nome)}</h3><span><span class="selo st">${STATUS_RB[rb.status] || rb.status}</span> ${rb.saude ? `<span class="selo ${rb.saude}">${SAUDE[rb.saude]}</span>` : ''}</span></div>
+    <p class="faz">${esc(rb.faz)}</p>
+    <div class="sub">Frequência: ${esc(rb.frequencia)}${rb.detalhe ? ' · ' + esc(rb.detalhe) : ''}</div>
+    <div class="sub">Última rodada boa: <b style="color:var(--txt)">${rb.ultimaBoa ? quandoTxt(rb.ultimaBoa.inicio) : 'nenhuma ainda'}</b></div>
+    <ul class="rbLog">${rb.log.slice(0, 6).map((l) => `<li><time>${new Date(l.inicio).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</time><span class="${l.ok ? '' : 'x'}">${esc(l.ok || !l.erro || (l.resumo || '').includes(l.erro) ? l.resumo : (l.resumo ? l.resumo + ': ' : '') + l.erro)}</span></li>`).join('') || '<li><span class="sub">Nenhuma rodada registrada ainda.</span></li>'}</ul></div>`).join('');
+  // backup
+  const b = r.backup;
+  $('#rbBackupInfo').innerHTML = `<p class="sub">${!b.conectado ? 'Google Drive ainda não conectado. Cole as credenciais abaixo.' : b.ativo ? `Ligado: todo dia a partir das ${b.hora}h.` : 'Conectado e <b>desligado</b>: faça um backup de teste e ligue quando estiver tudo certo.'}</p>
+    ${b.ultimo ? `<p>Último backup conferido: <b>${quandoTxt(b.ultimo.em)}</b> · ${esc(b.ultimo.arquivo)} · ${tamTxt(b.ultimo.bytes)}<br><span class="sub">${b.ultimo.contagem.posts} posts, ${b.ultimo.contagem.links} links de clique, ${b.ultimo.contagem.rodadas} rodadas · ${b.ultimo.guardados} backups guardados no Drive</span></p>` : '<p class="sub">Nenhum backup conferido ainda.</p>'}`;
+  $('#rbBackupLiga').innerHTML = b.conectado ? (b.ativo ? '<button class="btn vermelho" data-bkliga="0">Desligar backup automático</button>' : `<button class="btn laranja" data-bkliga="1" ${b.ultimo ? '' : 'disabled title="Faça um backup de teste antes"'}>Ligar backup automático</button>`) : '';
+  $('#rbBackupLiga').querySelectorAll('[data-bkliga]').forEach((btn) => btn.onclick = () => confirmarBotao(btn, async () => {
+    try { await api('/api/backup/auto/ligar', { method: 'POST', body: JSON.stringify({ ativo: btn.dataset.bkliga === '1' }) }); carregarRobos(); } catch (e) { alert(e.message); }
+  }));
+  // vencimentos
+  const vs = [];
+  for (const c of r.vencimentos.instagram) { const d = Math.floor((c.venceEm - Date.now()) / 864e5); vs.push([`Token do Instagram @${c.usuario}`, d, new Date(c.venceEm).toLocaleDateString('pt-BR'), c.erro ? 'renovação falhou: ' + c.erro : 'renova sozinho quando tiver mais de 20 dias']); }
+  if (r.servidor?.venceEm) { const d = Math.ceil((Date.parse(r.servidor.venceEm + 'T12:00:00-03:00') - Date.now()) / 864e5); vs.push([`Servidor Oracle (${r.servidor.plano || 'plano'})`, d, r.servidor.venceEm.split('-').reverse().join('/'), 'aviso 14 dias antes']); }
+  $('#rbVence').innerHTML = (vs.length ? vs.map(([n, d, dt, obs]) => `<div class="brfItem"><b>${esc(n)}</b> <span class="${d <= 3 ? 'ruim' : d <= 10 ? '' : 'sub'}">· ${d < 0 ? 'venceu' : 'vence em ' + d + ' dia(s)'} (${dt})</span><div class="sub">${esc(obs)}</div></div>`).join('') : '<p class="sub">Nada cadastrado com vencimento.</p>')
+    + '<p class="sub" style="margin-top:8px">Faturas do Webmotors: aviso 5 dias antes do vencimento, lido do Cockpit.</p>';
+  $('#svPlano').value ||= r.servidor?.plano || ''; $('#svVence').value ||= r.servidor?.venceEm || '';
+  // espaço
+  const e = r.espaco;
+  $('#rbEspaco').innerHTML = (e.disco ? `<div>Disco: <b>${tamTxt(e.disco.usado)}</b> usados de ${tamTxt(e.disco.total)} (${e.disco.pct}%) · ${tamTxt(e.disco.livre)} livres</div><div class="barraEsp"><i style="width:${e.disco.pct}%"></i></div>` : '')
+    + (e.memoria ? `<div class="sub">Memória livre agora: ${tamTxt(e.memoria.livre)} de ${tamTxt(e.memoria.total)}</div>` : '')
+    + `<div style="margin-top:10px">Dados da central: <b>${tamTxt(e.dados.total)}</b></div>` + e.dados.itens.map((i) => `<div class="barra" style="--c:var(--azul)"><span>${esc(i.nome)}</span><b>${tamTxt(i.bytes)}</b></div>`).join('');
+  $('#rbFechados').innerHTML = r.fechados.map((a) => `<div class="brfItem"><b>${esc(a.texto)}</b><div class="sub">aberto ${new Date(a.aberto_em).toLocaleString('pt-BR')} · fechado ${new Date(a.fechado_em).toLocaleString('pt-BR')} · ${esc(a.como_fechou || '')}</div></div>`).join('') || '<p class="sub">Nenhum ainda.</p>';
+}
+// botão laranja (publica/envia) ou vermelho (desliga/apaga): pede confirmação com um segundo clique
+function confirmarBotao(btn, acao) {
+  if (!btn.dataset.certeza) { btn.dataset.certeza = '1'; const t = btn.textContent; btn.textContent = 'Confirmar: ' + t.charAt(0).toLowerCase() + t.slice(1); setTimeout(() => { if (btn.isConnected) { delete btn.dataset.certeza; btn.textContent = t; } }, 6000); return; }
+  acao();
+}
+$('#btnBkCred').onclick = async () => {
+  try { await api('/api/backup/auto/credenciais', { method: 'POST', body: JSON.stringify({ clientId: $('#bkId').value, clientSecret: $('#bkSecret').value, refreshToken: $('#bkToken').value }) }); ['#bkId', '#bkSecret', '#bkToken'].forEach((x) => { $(x).value = ''; }); $('#rbBackupCred').open = false; alert('Credenciais salvas. Agora clique em "Fazer backup de teste agora".'); carregarRobos(); }
+  catch (e) { alert(e.message); }
+};
+$('#btnBkAgora').onclick = async () => {
+  const b = $('#btnBkAgora'); b.disabled = true; b.textContent = 'Fazendo backup e conferindo…';
+  try { const r = await api('/api/backup/auto/agora', { method: 'POST' }); alert(`Backup feito e conferido: ${r.arquivo}`); } catch (e) { alert('O backup não foi feito: ' + e.message); }
+  b.disabled = false; b.textContent = 'Fazer backup de teste agora'; carregarRobos();
+};
+$('#btnSv').onclick = async () => { await api('/api/saude/servidor', { method: 'POST', body: JSON.stringify({ plano: $('#svPlano').value, venceEm: $('#svVence').value }) }); carregarRobos(); };
+
 // Estado
 async function atualizarEstado() {
   const e = await api('/api/estado');
   const nomes = { conectado: 'Conectado', 'aguardando-qr': 'Escaneie o QR', desconectado: 'Reconectando…', iniciando: 'Iniciando…' };
+  // "Conectado" só quando o WhatsApp confirmou nos últimos 25 min (o vigia pergunta a cada 10 min)
+  const confirmado = e.status === 'conectado' && e.confirmadoEm && Date.now() - e.confirmadoEm < 25 * 60000;
+  if (e.status === 'conectado' && !confirmado) e.status = e.desde && Date.now() - e.desde < 3 * 60000 ? 'confirmando' : 'sem-resposta';
+  Object.assign(nomes, { confirmando: 'Confirmando…', 'sem-resposta': 'Sem resposta do WhatsApp' });
+  $('#nAlertas').hidden = !e.alertasAbertos; $('#nAlertas').textContent = e.alertasAbertos || '';
   $('#statusTxt').textContent = nomes[e.status] || e.status;
   $('#versao').textContent = 'v ' + (e.versao || '?').split(' ')[0];
-  $('#dot').className = 'dot ' + (e.status === 'conectado' ? 'on' : e.status === 'desconectado' ? 'off' : '');
+  $('#dot').className = 'dot ' + (e.status === 'conectado' ? 'on' : ['desconectado', 'sem-resposta'].includes(e.status) ? 'off' : '');
   $('#cardQr').hidden = !e.qr; if (e.qr) $('#qr').src = e.qr;
   $('#numero').textContent = $('#cfgNumero').textContent = e.numero || '—';
   // alerta em todas as telas: robô sem WhatsApp ou sem ler os grupos há horas
   const horas = (t) => Math.floor((Date.now() - t) / 3600000);
   const alerta = e.status === 'aguardando-qr' ? 'WhatsApp do robô DESCONECTADO: os anúncios não estão sendo lidos nem postados. Abra Configurações → Integrações e escaneie o QR Code com o celular do robô.'
     : e.status !== 'conectado' && e.desde && Date.now() - e.desde > 10 * 60000 ? `WhatsApp do robô sem conexão há ${Math.max(1, Math.round((Date.now() - e.desde) / 60000))} min. Ele tenta reconectar sozinho; se passar de 30 min, reinicie a máquina pela Oracle.`
+    : e.status === 'sem-resposta' ? `O WhatsApp do robô não confirmou a conexão${e.confirmacaoErro ? ' (' + e.confirmacaoErro + ')' : ''}. O vigia tenta de novo a cada 10 min; veja Configurações → Robôs.`
     : e.status === 'conectado' && e.ultimaLida && horas(e.ultimaLida) >= 3 ? `O robô está conectado, mas não recebe mensagens dos grupos de repasse há ${horas(e.ultimaLida)} h. Ele tenta se recuperar sozinho; se continuar, desconecte e escaneie o QR de novo em Configurações → Integrações.`
     : '';
   $('#alertaRobo').hidden = !alerta; $('#alertaRobo').textContent = alerta;
@@ -2439,6 +2568,7 @@ $('#filtroGrupo').onchange = () => carregarPainel();
   }
   $('#verTour').onclick = abrirTour;
   carregarConfig();
+  lerSaude();
   if (!eu.comercialAtivo) {
     // comercial desligado (o CRM é o Car Million): fica grupos, Instagram, anúncios (Webmotors) e configurações
     document.querySelectorAll('nav > [data-aba="painel"], nav > [data-aba="metas"], #cardLeadsOK, [data-comercial]').forEach((el) => { el.hidden = true; });

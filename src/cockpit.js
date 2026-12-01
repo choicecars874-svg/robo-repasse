@@ -115,10 +115,12 @@ async function sincronizar(forcar = false) {
   estado.rodando = true;
   const avisos = [];
   const agora = Date.now();
+  const lidas = [];
   const parte = async (nome, aCada, fn) => {
     if (!forcar && dados[nome]?.quando && agora - dados[nome].quando < aCada) return;
     try {
       dados[nome] = { quando: Date.now(), valor: await fn() };
+      lidas.push(nome);
     } catch (e) {
       avisos.push(`${nome}: ${e.message}`);
       if (/bloqueou|recusado/.test(e.message)) throw e;
@@ -170,8 +172,30 @@ async function sincronizar(forcar = false) {
     estado.avisos = avisos;
     estado.ultimoErro = avisos[0] || null;
     estado.rodando = false;
+    // registro da rodada (nada falha calado)
+    const NOMES = { painel: 'resumo', canais: 'canais', loja: 'loja', faturas: 'faturas', estoque: 'estoque', anuncios: 'anúncios' };
+    const ok = !avisos.length;
+    require('./saude').rodada('cockpit', { inicio: agora, ok,
+      resumo: ok ? (lidas.length ? `leu ${lidas.map((n) => NOMES[n] || n).join(', ')}` : 'tudo em dia, nada para reler') : `não leu o Cockpit: ${avisos[0]}`,
+      erro: ok ? null : avisos.join(' · ') });
   }
 }
+require('./saude').definirEstado('cockpit', () => (!cfg.email || !cfg.senha ? { status: 'nao_comecou', detalhe: 'login do Cockpit não cadastrado' } : !cfg.ativo ? { status: 'desligado', detalhe: 'desligado em Integrações' } : { status: 'ligado', detalhe: estado.ultimoOk ? '' : 'ainda sem leitura completa' }));
+// fatura do Webmotors vencendo sem pagamento vira alerta antes do dia
+require('./saude').adicionarVerificador(({ alerta, fecharOsDemais, agora }) => {
+  const ativas = new Set();
+  for (const f of dados.faturas?.valor?.faturas || []) {
+    const pago = /pag|paid|quit/i.test(String(f.status || '')) || (f.pago && f.valor && f.pago >= f.valor);
+    if (pago || !f.vencimento) continue;
+    const dias = Math.ceil((Date.parse(String(f.vencimento).slice(0, 10) + 'T12:00:00-03:00') - agora) / 86400000);
+    if (dias > 5) continue;
+    const chave = `vence:webmotors:${f.id || f.vencimento}`;
+    ativas.add(chave);
+    const quando = String(f.vencimento).slice(0, 10).split('-').reverse().join('/');
+    alerta(chave, { robo: 'cockpit', nivel: dias <= 0 ? 'urgente' : 'aviso', texto: dias < 0 ? `Fatura do Webmotors de R$ ${Math.round(f.valor || 0).toLocaleString('pt-BR')} venceu em ${quando} sem pagamento` : `Fatura do Webmotors de R$ ${Math.round(f.valor || 0).toLocaleString('pt-BR')} vence ${dias === 0 ? 'hoje' : 'em ' + dias + ' dia(s)'} (${quando})` });
+  }
+  fecharOsDemais('vence:webmotors:', ativas, 'fatura paga ou fora do prazo de aviso');
+});
 
 function iniciar() {
   setTimeout(() => sincronizar().catch(() => {}), 3 * MIN);

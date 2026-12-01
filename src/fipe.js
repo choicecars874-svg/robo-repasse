@@ -189,6 +189,8 @@ async function consultarFipe(carro) {
 
 // Define carro.fipe: tabela FIPE oficial primeiro; a FIPE escrita no anúncio só se a tabela não achar.
 // O preço "Web" do anúncio nunca é usado como FIPE.
+// contagem da hora para o registro de rodadas (nada falha calado)
+const hora = { ok: 0, semFipe: 0, falhas: 0, erro: null };
 async function completarFipe(carro, config, avisar = () => {}) {
   carro.fipeAnuncio = carro.fipe;
   carro.fipe = null;
@@ -198,7 +200,11 @@ async function completarFipe(carro, config, avisar = () => {}) {
       const r = await consultarFipe(carro);
       if (r?.valor) Object.assign(carro, { fipe: r.valor, fipeVersao: r.versao, fipeMes: r.mes, fipeOrigem: 'tabela FIPE' });
       else if (r?.motivo) carro.fipeMotivo = r.motivo;
+      if (r?.valor) hora.ok++;
+      else hora.semFipe++;
     } catch (e) {
+      hora.falhas++;
+      hora.erro = e.message;
       carro.fipeErro = e.message;
       avisar(e.message);
     }
@@ -208,5 +214,20 @@ async function completarFipe(carro, config, avisar = () => {}) {
   if (/blindad/i.test(carro.textoOriginal || '') && carro.precoWeb) carro.referencia = { valor: carro.precoWeb, nome: 'do preço Web (blindado)' };
   return carro;
 }
+
+// resumo de cada hora: quantas consultas deram certo, quantas não acharam e quantas falharam (fonte fora do ar)
+setInterval(() => {
+  const saude = require('./saude');
+  const total = hora.ok + hora.semFipe + hora.falhas;
+  const ok = !(hora.falhas >= 3 && hora.ok === 0);
+  saude.rodada('fipe', { inicio: Date.now() - 60 * 60 * 1000, ok,
+    resumo: total ? `consultou ${total} carro(s): ${hora.ok} com FIPE, ${hora.semFipe} não encontrado(s), ${hora.falhas} com erro` : 'nenhum carro para consultar nesta hora',
+    erro: ok ? null : `FIPE fora do ar: ${hora.falhas} consulta(s) falharam (${hora.erro})` });
+  Object.assign(hora, { ok: 0, semFipe: 0, falhas: 0, erro: null });
+}, 60 * 60 * 1000).unref();
+require('./saude').definirEstado('fipe', () => {
+  const cfg = require('./config').get();
+  return cfg.fipe?.consultarOnline ? { status: 'ligado' } : { status: 'desligado', detalhe: 'consulta online desligada em Configurações' };
+});
 
 module.exports = { consultarFipe, completarFipe, acharMarca, normalizar, MARCAS, nomeMarca };

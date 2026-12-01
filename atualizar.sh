@@ -41,9 +41,9 @@ main() {
   RODANDO=$(cat .versao-rodando 2>/dev/null)   # versão que o robô está executando (gravada ao iniciar)
   ATUAL=$(git rev-parse HEAD)
   NOVA=$(git rev-parse origin/main 2>/dev/null || echo "$ATUAL")
-  [ "$ATUAL" = "$NOVA" ] && [ "$RODANDO" = "$ATUAL" ] && { proteger_maquina; exit 0; }
+  [ "$ATUAL" = "$NOVA" ] && [ "$RODANDO" = "$ATUAL" ] && { echo "$(date) sem versão nova ($(git rev-parse --short HEAD))"; proteger_maquina; exit 0; }
   # versão que já falhou no teste: espera uma correção nova
-  [ "$(cat .versao-ruim 2>/dev/null)" = "$NOVA" ] && exit 0
+  [ "$(cat .versao-ruim 2>/dev/null)" = "$NOVA" ] && { echo "$(date) versão $(git rev-parse --short "$NOVA") falhou antes: esperando correção"; exit 0; }
 
   # memória muito baixa: deixa para a próxima rodada
   LIVRE=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)

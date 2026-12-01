@@ -67,8 +67,8 @@ function removerToken(usuario) {
 }
 
 // O token vale 60 dias; renova sozinho a cada ~20 dias para nunca vencer
-async function renovarSePreciso(usuario, c) {
-  if (Date.now() - c.renovadoEm < 20 * DIA) return;
+async function renovarSePreciso(usuario, c, forcar = false) {
+  if (!forcar && Date.now() - c.renovadoEm < 20 * DIA) return;
   try {
     const j = await chamar('https://graph.instagram.com/refresh_access_token', { grant_type: 'ig_refresh_token' }, c.token);
     if (j.access_token) {
@@ -76,10 +76,42 @@ async function renovarSePreciso(usuario, c) {
       c.renovadoEm = Date.now();
       salvar();
     }
+    delete erros[usuario];
   } catch (e) {
     erros[usuario] = `Não renovou o token: ${e.message}`;
   }
 }
+// Todo dia, sem depender de alguém abrir a tela: renova o token que tem mais de 20 dias e avisa antes de vencer
+const venceEm = (c) => (c.renovadoEm || c.salvoEm || 0) + 60 * DIA;
+async function cuidarDosTokens() {
+  const saude = require('./saude');
+  const inicio = Date.now();
+  const contas = Object.entries(dados.contas);
+  if (!contas.length) return;
+  const partes = [];
+  let falhou = null;
+  for (const [usuario, c] of contas) {
+    await renovarSePreciso(usuario, c);
+    const dias = Math.floor((venceEm(c) - Date.now()) / DIA);
+    if (erros[usuario]) falhou = `@${usuario}: ${erros[usuario]}`;
+    partes.push(`@${usuario} vence em ${dias} d`);
+  }
+  saude.rodada('instagram', { inicio, ok: !falhou, resumo: `${contas.length} token(s) conferido(s): ${partes.join(', ')}`, erro: falhou });
+}
+require('./saude').definirEstado('instagram', () => (Object.keys(dados.contas).length ? { status: 'ligado', detalhe: 'a leitura dos números ainda é feita ao abrir a tela Instagram' } : { status: 'nao_comecou', detalhe: 'nenhum perfil conectado' }));
+require('./saude').adicionarVerificador(({ alerta, fecharOsDemais, agora }) => {
+  const ativas = new Set();
+  for (const [usuario, c] of Object.entries(dados.contas)) {
+    const dias = Math.floor((venceEm(c) - agora) / DIA);
+    if (dias > 10) continue;
+    const chave = `vence:ig:${usuario}`;
+    ativas.add(chave);
+    alerta(chave, { robo: 'instagram', nivel: dias <= 3 ? 'urgente' : 'aviso', texto: dias < 0 ? `Token do Instagram @${usuario} venceu: os números desse perfil pararam` : `Token do Instagram @${usuario} vence em ${dias} dia(s)`, ajuda: 'Gere um token novo do perfil e cole em Configurações → Integrações → Instagram.' });
+  }
+  fecharOsDemais('vence:ig:', ativas, 'token renovado ou perfil removido');
+});
+setTimeout(() => cuidarDosTokens().catch(() => {}), 2 * 60 * 1000).unref?.();
+setInterval(() => cuidarDosTokens().catch(() => {}), DIA).unref?.();
 
 // Uma métrica por chamada: se a Meta recusar uma, as outras continuam aparecendo
 async function metrica(token, nome, since, until) {
@@ -212,8 +244,12 @@ async function resumo(periodo = 'hoje') {
   if (!['hoje', 'ontem', '7', '30'].includes(periodo) && !/^\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}$/.test(periodo)) periodo = 'hoje';
   const usuarios = Object.keys(dados.contas);
   if (!usuarios.length) return { conectado: false, contas: [] };
+  const inicioLeitura = Date.now();
   const contas = await Promise.all(usuarios.map((u) => resumoConta(u, periodo)));
   const ok = contas.filter((c) => !c.erro);
+  // leitura feita ao abrir a tela também entra no registro (falha não fica calada)
+  const falhas = contas.filter((c) => c.erro);
+  require('./saude').rodada('instagram', { inicio: inicioLeitura, ok: !falhas.length, resumo: `leu ${ok.length} de ${contas.length} perfil(is) ao abrir a tela`, erro: falhas.length ? falhas.map((c) => `@${c.usuario}: ${c.erro}`).join(' · ') : null });
   const semana = (ok[0]?.semana || []).map((d, i) => ({ dia: d.dia, alcance: somar(ok, (c) => c.semana[i]?.alcance) }));
   return {
     conectado: true,
@@ -294,7 +330,7 @@ async function posts() {
 }
 
 const estado = () => ({
-  contas: Object.entries(dados.contas).map(([usuario, c]) => ({ usuario, salvoEm: c.salvoEm, renovadoEm: c.renovadoEm, erro: erros[usuario] || null })),
+  contas: Object.entries(dados.contas).map(([usuario, c]) => ({ usuario, salvoEm: c.salvoEm, renovadoEm: c.renovadoEm, venceEm: venceEm(c), erro: erros[usuario] || null })),
 });
 
 module.exports = { guardarToken, removerToken, resumo, estado, posts };

@@ -239,8 +239,8 @@ function iniciarPainel() {
   app.get('/api/diagnostico', (_, res) => res.type('text').send(robo.diagnostico.join('\n') || 'Nenhum aviso interno.'));
 
   app.get('/api/estado', (_, res) => {
-    const { status, qr, numero, eventos, desde, ultimaLida, ultimaRecebida } = robo.estado;
-    res.json({ versao: VERSAO, status, qr, numero, desde, ultimaLida, ultimaRecebida, eventos: eventos.slice(0, 60), pendentes: robo.pendentes.size, postados: robo.historico.postados.length });
+    const { status, qr, numero, eventos, desde, ultimaLida, ultimaRecebida, confirmadoEm, confirmacaoErro } = robo.estado;
+    res.json({ versao: VERSAO, status, qr, numero, desde, ultimaLida, ultimaRecebida, confirmadoEm, confirmacaoErro, alertasAbertos: require('./saude').alertasAbertos().length, eventos: eventos.slice(0, 60), pendentes: robo.pendentes.size, postados: robo.historico.postados.length });
   });
 
   app.get('/api/grupos', async (req, res) => {
@@ -331,6 +331,42 @@ function iniciarPainel() {
 
   // Backup para guardar fora do servidor: configuração, histórico de posts e números do painel.
   // Não leva a sessão do WhatsApp nem tokens (num servidor novo é só escanear o QR de novo).
+  // ---------- Robôs: saúde, alertas, backup, vencimentos e espaço ----------
+  const saude = require('./saude');
+  const backupAuto = require('./backup');
+  app.get('/api/saude', (_, res) => {
+    const ig = require('./instagram').estado();
+    res.set('Cache-Control', 'no-store').json({ ...saude.catalogo(), espaco: saude.espaco(), backup: backupAuto.estado(), servidor: config.get().servidor || {},
+      vencimentos: { instagram: (ig.contas || []).map((c) => ({ usuario: c.usuario, venceEm: c.venceEm, renovadoEm: c.renovadoEm, erro: c.erro })) } });
+  });
+  app.post('/api/saude/servidor', (req, res) => {
+    const plano = String(req.body.plano || '').slice(0, 60);
+    const venceEm = /^\d{4}-\d{2}-\d{2}$/.test(req.body.venceEm || '') ? req.body.venceEm : null;
+    config.salvar({ ...config.get(), servidor: { plano, venceEm } });
+    saude.verificar();
+    res.json({ ok: true });
+  });
+  app.post('/api/backup/auto/credenciais', (req, res) => {
+    try {
+      res.json(backupAuto.credenciais(req.body || {}));
+    } catch (e) {
+      res.status(400).json({ erro: e.message });
+    }
+  });
+  app.post('/api/backup/auto/agora', async (_, res) => {
+    try {
+      res.json(await backupAuto.fazer({ manual: true }));
+    } catch (e) {
+      res.status(400).json({ erro: e.message });
+    }
+  });
+  app.post('/api/backup/auto/ligar', (req, res) => {
+    try {
+      res.json(backupAuto.ligar(!!req.body.ativo, req.body.hora));
+    } catch (e) {
+      res.status(400).json({ erro: e.message });
+    }
+  });
   app.get('/api/backup', (_, res) => {
     const ler = (arq) => { try { return JSON.parse(fs.readFileSync(path.join(config.DATA_DIR, arq), 'utf8')); } catch { return null; } };
     const dia = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
