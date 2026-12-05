@@ -762,7 +762,7 @@
     <div class="cardTopo"><div><h2>WhatsApp</h2><p class="sub">Número que lê os grupos de repasse e posta no grupo da Choice.</p></div><span class="status"><span class="dot" id="dot2"></span><span id="statusTxt2">…</span></span></div>
     <div class="num"><div><span class="sub">Número conectado</span><b id="cfgNumero">—</b></div></div>
     <div id="cardQr2" hidden><p class="sub">No celular que participa dos grupos: WhatsApp → Aparelhos conectados → Conectar aparelho → aponte para o código.</p><img class="qr" id="qr2" alt="QR Code"></div>
-    <p><button class="btn verm" id="btnDesconectar">Desconectar WhatsApp</button></p>
+    <div class="acoesPerigo"><button class="btn vermelho" id="btnDesconectar">Desconectar WhatsApp</button><span class="sub" style="align-self:center">Para tudo nos grupos até escanear o QR Code de novo.</span></div>
   </div>
   <div class="card">
     <h2>Instagram</h2>
@@ -794,7 +794,8 @@
       <div><label>E-mail de acesso do Cockpit</label><input id="ckEmail" autocomplete="off"></div>
       <div><label>Senha (fica criptografada no servidor)</label><input type="password" id="ckSenha" autocomplete="new-password" placeholder="deixe vazio para manter a atual"></div>
     </div>
-    <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn verde" id="btnCkSalvar">Salvar e conectar</button><button class="btn" id="btnCkSync">Sincronizar agora</button><button class="btn verm" id="btnCkDesligar">Desligar</button></p>
+    <p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn verde" id="btnCkSalvar">Salvar e conectar</button><button class="btn" id="btnCkSync">Sincronizar agora</button></p>
+    <div class="acoesPerigo"><button class="btn vermelho" id="btnCkDesligar">Desligar a leitura do Cockpit</button></div>
   </div>
 </section>
 
@@ -1055,7 +1056,7 @@ async function atualizarEstado() {
 $('#detDiag').ontoggle = async () => { if ($('#detDiag').open) $('#diag').textContent = await (await fetch('/api/diagnostico')).text(); };
 setInterval(atualizarEstado, 4000); atualizarEstado();
 $('#btnAtualizar').onclick = async () => { await api('/api/atualizar', { method:'POST' }); alert('Buscando atualização. Se houver versão nova, o robô reinicia em 1 a 3 minutos — depois recarregue a página.'); };
-$('#btnDesconectar').onclick = async () => { if (confirm('Desconectar este WhatsApp do robô?')) { await api('/api/desconectar', { method:'POST' }); atualizarEstado(); } };
+$('#btnDesconectar').onclick = () => confirmarBotao($('#btnDesconectar'), async () => { await api('/api/desconectar', { method:'POST' }); atualizarEstado(); });
 
 // Aprovação
 async function carregarPendentes() {
@@ -1184,7 +1185,7 @@ $('#buscaHist').oninput = desenharHistorico;
 $('#tbHist').onclick = async (ev) => {
   const a = ev.target.closest('[data-apagar]');
   if (!a) return;
-  if (!confirm('Apagar este post do grupo para todos?')) return;
+  if (!a.dataset.certeza) { a.dataset.certeza = '1'; const t = a.textContent; a.textContent = 'Confirmar: apagar do grupo'; a.style.color = 'var(--verm)'; setTimeout(() => { if (a.isConnected) { delete a.dataset.certeza; a.textContent = t; a.style.color = ''; } }, 6000); return; }
   try { await api('/api/historico/apagar', { method:'POST', body: JSON.stringify({ quando: Number(a.dataset.apagar), codigo: a.dataset.codigo || null }) }); alert('Post apagado do grupo.'); carregarHistorico(); }
   catch (e) { alert(e.message); }
 };
@@ -1407,9 +1408,9 @@ async function carregarPostsIg() {
 
 async function carregarIgCfg() {
   const e = await api('/api/instagram/estado');
-  $('#igContasCfg').innerHTML = e.contas.length ? e.contas.map((c) => `<div><span><b>@${esc(c.usuario)}</b> <span class="sub">· conectado em ${hora(c.salvoEm)}${c.erro ? ' · <span class="ruim">' + esc(c.erro) + '</span>' : ''}</span></span><button class="btn verm" data-rm="${esc(c.usuario)}">Remover</button></div>`).join('')
+  $('#igContasCfg').innerHTML = e.contas.length ? e.contas.map((c) => `<div><span><b>@${esc(c.usuario)}</b> <span class="sub">· conectado em ${hora(c.salvoEm)}${c.venceEm ? ` · token vence em ${Math.floor((c.venceEm - Date.now()) / 864e5)} dia(s), renova sozinho` : ''}${c.erro ? ' · <span class="ruim">' + esc(c.erro) + '</span>' : ''}</span></span><button class="btn verm" data-rm="${esc(c.usuario)}">Remover</button></div>`).join('')
     : '<div><span class="sub">Nenhum perfil conectado ainda.</span></div>';
-  document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => { if (confirm(`Desconectar @${b.dataset.rm} do painel?`)) { await api('/api/instagram/remover', { method:'POST', body: JSON.stringify({ usuario: b.dataset.rm }) }); carregarIgCfg(); } });
+  document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => confirmarBotao(b, async () => { await api('/api/instagram/remover', { method:'POST', body: JSON.stringify({ usuario: b.dataset.rm }) }); carregarIgCfg(); }));
 }
 $('#btnIgToken').onclick = async () => {
   const b = $('#btnIgToken'); b.disabled = true; b.textContent = 'Conferindo…';
@@ -1897,7 +1898,7 @@ $('#btnCkSalvar').onclick = async () => {
   b.disabled = false; b.textContent = 'Salvar e conectar'; carregarCkCfg();
 };
 $('#btnCkSync').onclick = async () => { await api('/api/cockpit/sincronizar', { method:'POST' }); alert('Sincronização do Cockpit iniciada.'); setTimeout(carregarCkCfg, 3000); };
-$('#btnCkDesligar').onclick = async () => { if (confirm('Desligar a leitura do Cockpit?')) { await api('/api/cockpit/desligar', { method:'POST' }); carregarCkCfg(); } };
+$('#btnCkDesligar').onclick = () => confirmarBotao($('#btnCkDesligar'), async () => { await api('/api/cockpit/desligar', { method:'POST' }); carregarCkCfg(); });
 
 // ---------- Fila do SDR ----------
 const LISTAS_SDR = [
