@@ -40,6 +40,7 @@ const ROBOS = [
   { id: 'cockpit', nome: 'Leitura do Cockpit (Webmotors)', faz: 'Lê leads, anúncios, estoque e faturas da Webmotors.', frequencia: 'a cada 30 min', esperadoMin: 30 },
   { id: 'instagram', nome: 'Instagram (tokens)', faz: 'Confere e renova os tokens dos perfis do Instagram antes de vencerem. A leitura dos números ainda acontece quando alguém abre a tela Instagram.', frequencia: '1 vez por dia', esperadoMin: 24 * 60 },
   { id: 'atualizacao', nome: 'Atualização do sistema', faz: 'Procura versão nova da central e atualiza sozinha; se a versão nova não responder, volta para a anterior.', frequencia: 'a cada 30 min', esperadoMin: 30 },
+  { id: 'resumo', nome: 'Resumo diário no WhatsApp', faz: 'Manda todo dia, pelo WhatsApp do robô, um resumo da central: robôs, posts e cliques de ontem, backup e alertas abertos.', frequencia: '1 vez por dia', esperadoMin: 24 * 60 },
   { id: 'backup', nome: 'Backup no Google Drive', faz: 'Copia configurações, histórico de posts, cliques e registros para o Google Drive da loja e baixa de volta para conferir.', frequencia: '1 vez por dia, de madrugada', esperadoMin: 24 * 60 },
 ];
 const nomeRobo = (id) => ROBOS.find((r) => r.id === id)?.nome || id;

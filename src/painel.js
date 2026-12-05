@@ -96,6 +96,13 @@ function iniciarPainel() {
     return u ? { nome: u.nome, papel: u.papel || 'sdr', nomeLeadsOK: u.nomeLeadsOK || null, onboardingEm: u.onboardingEm || null, trocouSenha: !!u.senhaTrocadaEm } : null;
   };
 
+  // Status de fora, só leitura, com a chave de Robôs no cabeçalho "Authorization: Bearer <chave>"
+  app.get('/status-externo', (req, res) => {
+    const st = require('./status');
+    const chave = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!st.chaveConfere(chave)) return res.status(401).json({ erro: 'chave inválida' });
+    res.set('Cache-Control', 'no-store').json(st.montar({ versao: VERSAO, robo: robo.estado, backup: require('./backup') }));
+  });
   // Página pública de privacidade (exigida pelo Google para publicar o app do backup no Drive)
   app.get('/privacidade', (_, res) => res.set('Cache-Control', 'public, max-age=3600').type('html').send(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Política de privacidade · Gestão Choice</title>
 <style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;color:#1d1d1f;background:#fff}h1{font-size:26px}h2{font-size:18px;margin-top:28px}</style></head><body>
@@ -352,6 +359,24 @@ function iniciarPainel() {
     const ig = require('./instagram').estado();
     res.set('Cache-Control', 'no-store').json({ ...saude.catalogo(), espaco: saude.espaco(), backup: backupAuto.estado(), servidor: config.get().servidor || {},
       vencimentos: { instagram: (ig.contas || []).map((c) => ({ usuario: c.usuario, venceEm: c.venceEm, renovadoEm: c.renovadoEm, erro: c.erro })) } });
+  });
+  // chave do status de fora e resumo diário no WhatsApp (só administrador)
+  const statusExt = require('./status');
+  app.get('/api/status-externo/chave', (_, res) => res.set('Cache-Control', 'no-store').json({ chave: statusExt.chave(), resumo: statusExt.estadoResumo(), previa: statusExt.textoResumo() }));
+  app.post('/api/status-externo/chave', (_, res) => res.json({ chave: statusExt.novaChave() }));
+  app.post('/api/resumo', (req, res) => {
+    try {
+      res.json(statusExt.configurarResumo(req.body || {}));
+    } catch (e) {
+      res.status(400).json({ erro: e.message });
+    }
+  });
+  app.post('/api/resumo/teste', async (_, res) => {
+    try {
+      res.json(await statusExt.enviarResumo({ teste: true }));
+    } catch (e) {
+      res.status(400).json({ erro: e.message });
+    }
   });
   app.post('/api/saude/servidor', (req, res) => {
     const plano = String(req.body.plano || '').slice(0, 60);

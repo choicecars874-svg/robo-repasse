@@ -821,6 +821,18 @@
       <div class="card"><h2>Espaço no servidor</h2><div id="rbEspaco"></div></div>
     </div>
   </div>
+  <div class="grade">
+    <div class="card"><h2>Resumo diário no WhatsApp</h2>
+      <p class="sub" style="margin:4px 0 10px">Todo dia, o robô manda um resumo da central para este número: robôs, posts e cliques de ontem, backup e alertas abertos. Sai pelo WhatsApp do robô; se ele estiver fora no horário, manda quando voltar no mesmo dia.</p>
+      <div class="linha"><div><label>Número (55 + DDD + número)</label><input id="rsNumero" placeholder="5511999998888" inputmode="numeric"></div><div><label>Horário</label><input id="rsHora" type="number" min="6" max="20"></div></div>
+      <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="btnRsSalvar">Salvar</button><button class="btn" id="btnRsTeste">Enviar teste agora</button></p>
+      <details><summary class="sub" style="cursor:pointer">Ver como fica a mensagem</summary><pre id="rsPrevia" style="white-space:pre-wrap;font-size:13.5px;margin-top:8px"></pre></details>
+      <div class="acoesPerigo" id="rsLiga"></div></div>
+    <div class="card"><h2>Acesso de conferência (só leitura)</h2>
+      <p class="sub" style="margin:4px 0 10px">Chave que deixa o Claude conferir a saúde da central sem print: versão, robôs, alertas, espaço, backup e configurações essenciais. Não dá acesso a senha, token nem dado de cliente, e não muda nada. Cole a chave só no formulário seguro que aparece para você, nunca no chat.</p>
+      <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="btnChaveCopiar">Copiar a chave</button><span class="sub" id="chaveInfo" style="align-self:center"></span></p>
+      <div class="acoesPerigo"><button class="btn vermelho" id="btnChaveNova">Gerar chave nova (a antiga para de funcionar)</button></div></div>
+  </div>
   <div class="card"><details><summary><b>Alertas resolvidos</b> <span class="sub">· o registro fica guardado</span></summary><div id="rbFechados" style="margin-top:10px"></div></details></div>
 </section>
 
@@ -973,7 +985,21 @@ async function lerSaude() {
   return r;
 }
 setInterval(() => { if (eu?.papel === 'admin') lerSaude().then((r) => { if (r && $('#robos').classList.contains('ativo')) desenharRobos(r); }); }, 60000);
-async function carregarRobos() { const r = await lerSaude(); if (r) desenharRobos(r); }
+async function carregarRobos() {
+  const r = await lerSaude(); if (r) desenharRobos(r);
+  const s = await api('/api/status-externo/chave').catch(() => null); if (!s) return;
+  window.chaveStatus = s.chave;
+  if (document.activeElement !== $('#rsNumero')) $('#rsNumero').value = s.resumo.numero || '';
+  if (document.activeElement !== $('#rsHora')) $('#rsHora').value = s.resumo.hora;
+  $('#rsPrevia').textContent = s.previa;
+  $('#rsLiga').innerHTML = !s.resumo.numero ? '<span class="sub">Cadastre o número e envie um teste antes de ligar.</span>' : s.resumo.ativo ? '<button class="btn vermelho" data-rsliga="0">Desligar o resumo diário</button>' : '<button class="btn laranja" data-rsliga="1">Ligar o resumo diário</button>';
+  $('#rsLiga').querySelectorAll('[data-rsliga]').forEach((b) => b.onclick = () => confirmarBotao(b, async () => { try { await api('/api/resumo', { method: 'POST', body: JSON.stringify({ ativo: b.dataset.rsliga === '1' }) }); carregarRobos(); } catch (e) { alert(e.message); } }));
+  $('#chaveInfo').textContent = 'chave de ' + s.chave.length + ' caracteres, termina em …' + s.chave.slice(-4);
+}
+$('#btnRsSalvar').onclick = async () => { try { await api('/api/resumo', { method: 'POST', body: JSON.stringify({ numero: $('#rsNumero').value, hora: $('#rsHora').value }) }); alert('Salvo.'); carregarRobos(); } catch (e) { alert(e.message); } };
+$('#btnRsTeste').onclick = async () => { try { await api('/api/resumo', { method: 'POST', body: JSON.stringify({ numero: $('#rsNumero').value, hora: $('#rsHora').value }) }); await api('/api/resumo/teste', { method: 'POST' }); alert('Resumo de teste enviado. Confira no WhatsApp.'); } catch (e) { alert('Não foi: ' + e.message); } carregarRobos(); };
+$('#btnChaveCopiar').onclick = async () => { try { await navigator.clipboard.writeText(window.chaveStatus || ''); $('#chaveInfo').textContent = 'Copiada. Cole só no formulário seguro.'; } catch { prompt('Copie a chave:', window.chaveStatus || ''); } };
+$('#btnChaveNova').onclick = () => confirmarBotao($('#btnChaveNova'), async () => { await api('/api/status-externo/chave', { method: 'POST' }); alert('Chave nova gerada. A antiga não funciona mais.'); carregarRobos(); });
 function desenharRobos(r) {
   const t = r.totais;
   $('#rbAlertas').innerHTML = r.alertas.map((a) => `<div class="rbAlerta ${a.nivel === 'urgente' ? 'urgente' : ''}"><div><b>${a.nivel === 'urgente' ? 'URGENTE · ' : ''}${esc(a.texto)}</b>${a.ajuda ? `<div class="ajuda">${esc(a.ajuda)}</div>` : ''}<div class="sub" style="font-size:13px;margin-top:4px">aberto ${quandoTxt(a.aberto_em)} · fecha sozinho quando resolver</div></div></div>`).join('')

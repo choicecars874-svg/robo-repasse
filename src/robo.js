@@ -772,12 +772,21 @@ saude.definirEstado('grupos', () => {
 });
 saude.definirEstado('vigia', () => ({ status: 'ligado' }));
 
+// texto simples para um número (resumo diário da central)
+async function enviarTexto(numero, texto) {
+  if (estado.status !== 'conectado' || !sock) throw new Error('WhatsApp do robô não está conectado');
+  const [existe] = await sock.onWhatsApp(String(numero).replace(/\D/g, ''));
+  if (!existe?.exists) throw new Error('esse número não tem WhatsApp');
+  return enviar(existe.jid, [], texto);
+}
+
 async function enviarTeste(jid) {
   await enviar(jid, [], '✅ Teste do Robô de Repasse da Choice Cars. Pode apagar esta mensagem.');
   evento('ok', `Mensagem de teste enviada para ${nomeGrupo(jid)}`);
 }
 
 module.exports = {
+  enviarTexto,
   apagarPost,
   receber, // usado nos testes
   _teste: { usarSocket: (s) => (sock = s), tratarVendido, siglaGrupo },
