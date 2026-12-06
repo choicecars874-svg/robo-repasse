@@ -378,6 +378,28 @@ function iniciarPainel() {
       res.status(400).json({ erro: e.message });
     }
   });
+  // ---------- Carros: ficha, fotos, canais e tarefas "tirar do ar" ----------
+  const carros = require('./carros');
+  const resp = (res, fn) => {
+    try {
+      res.json(fn());
+    } catch (e) {
+      res.status(400).json({ erro: e.message });
+    }
+  };
+  app.get('/api/carros', (req, res) => res.set('Cache-Control', 'no-store').json({ ...carros.listar({ status: String(req.query.status || 'ativo'), busca: String(req.query.busca || '').slice(0, 60) }), tarefas: carros.tarefasAbertas(), feitas: carros.tarefasFeitas(10) }));
+  app.get('/api/carros/por-post/:quando', (req, res) => { const id = carros.idPorPost(Number(req.params.quando)); return id ? res.json({ id }) : res.status(404).json({ erro: 'Este post ainda não tem ficha' }); });
+  app.get('/api/carros/:id', (req, res) => resp(res, () => carros.ficha(req.params.id)));
+  app.get('/api/carros/:id/fotos/:arq', (req, res) => {
+    const c = carros.caminhoFoto(req.params.id, req.params.arq);
+    if (!c || !fs.existsSync(c)) return res.status(404).end();
+    res.set('Cache-Control', 'private, max-age=86400').sendFile(c);
+  });
+  app.post('/api/carros/:id/vendido', (req, res) => resp(res, () => (req.body.desfazer ? carros.desfazerVendido(req.params.id, req.usuario.nome) : carros.marcarVendido(req.params.id, { como: 'marcado na ficha', por: req.usuario.nome }))));
+  app.post('/api/carros/:id/canal', (req, res) => resp(res, () => carros.marcarCanal(req.params.id, req.body.canal, req.body.status, req.usuario.nome)));
+  app.post('/api/carros/:id/arquivar', (req, res) => resp(res, () => carros.arquivar(req.params.id, req.body.arquivado !== false, req.usuario.nome)));
+  app.post('/api/tarefas/:id/feita', (req, res) => resp(res, () => carros.concluirTarefa(Number(req.params.id), req.usuario.nome)));
+  app.post('/api/tarefas/:id/desfazer', (req, res) => resp(res, () => carros.desfazerTarefa(Number(req.params.id), req.usuario.nome)));
   app.post('/api/saude/servidor', (req, res) => {
     const plano = String(req.body.plano || '').slice(0, 60);
     const venceEm = /^\d{4}-\d{2}-\d{2}$/.test(req.body.venceEm || '') ? req.body.venceEm : null;

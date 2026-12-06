@@ -11,6 +11,7 @@ const config = require('./config');
 if (config.get().comercialAtivo) require('./leadsok/coletor').iniciar();
 require('./cockpit').iniciar(); // idem: só depois que o login do Cockpit for cadastrado // só coleta depois que o login do LeadsOK for cadastrado no painel
 require('./backup').iniciar();
+require('./carros').iniciar(robo.historico.postados);
 if (config.get().comercialAtivo) require('./sdrWhats').iniciar(); // WhatsApp do SDR: só conecta se já tiver sido conectado pelo QR no painel
 
 process.on('unhandledRejection', (e) => console.error('Erro não tratado:', e));

@@ -538,6 +538,12 @@ function aprovar(id, precoVenda) {
     ].slice(0, 500);
     naFila--;
     salvarHist();
+    // ficha do carro: dados, post e fotos comprimidas (antes de apagar a pasta temporária)
+    try {
+      await require('./carros').registrarPost({ ...historico.postados[0] }, item.fotos.map((f) => path.join(dir, f)));
+    } catch (e) {
+      saude.rodada('fotos', { ok: false, resumo: `não guardou a ficha de ${item.carro.modelo}`, erro: e.message });
+    }
     fs.rmSync(dir, { recursive: true, force: true });
     estatisticas.contar('postados', item.origem.grupo);
     evento('postado', `${item.carro.modelo} ${item.carro.ano || ''} por ${formatarReais(item.precoVenda)}`);
@@ -639,6 +645,14 @@ async function tratarVendido(m) {
     return refId || texto.length <= 200; // aviso curto não vira anúncio
   }
   const cfg = config.get();
+  // ficha do carro: vendido vira tarefa "tirar do ar" nos outros canais (no grupo o robô já avisa)
+  try {
+    const carros = require('./carros');
+    const fid = carros.idPorPost(post.quando);
+    if (fid) carros.marcarVendido(fid, { como: 'aviso no grupo de repasse', por: 'robô', grupoJaAvisado: cfg.avisarVendido !== false });
+  } catch (e) {
+    console.error('ficha vendido:', e.message);
+  }
   if (cfg.avisarVendido === false) return true;
   const aviso = cfg.textoVendido.replace('{modelo}', post.modelo || '').replace('{ano}', post.ano || '').trim();
   const msg = await sock.sendMessage(post.nosso.grupo, { text: aviso }, { quoted: { key: post.nosso.key, message: { conversation: post.nosso.texto } } });
